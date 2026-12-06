@@ -8,11 +8,12 @@
 	}
 
 	interface Props {
+		title?: string;
 		rangeLabel: string;
 		data: CashFlowChartPoint[];
 	}
 
-	let { rangeLabel, data }: Props = $props();
+	let { title = 'Arus Kas Masuk vs Keluar (6 Bulan)', rangeLabel, data }: Props = $props();
 
 	let hoveredMonth = $state<string | null>(null);
 
@@ -33,7 +34,7 @@
 <div class="flex flex-col rounded-2xl border border-slate-200/90 bg-white p-6 shadow-xs">
 	<div class="flex flex-wrap items-start justify-between gap-3">
 		<div>
-			<h2 class="text-[15px] font-bold text-slate-900">Arus Kas Masuk vs Keluar (6 Bulan)</h2>
+			<h2 class="text-[15px] font-bold text-slate-900">{title}</h2>
 			<p class="mt-0.5 text-xs text-slate-500">{rangeLabel}</p>
 		</div>
 

@@ -30,14 +30,13 @@ export const ROLE_NAV_ITEMS: Record<UserRole, NavItem[]> = {
 	],
 	kepala_sekolah: [
 		{ label: 'Dashboard', href: '/kepala-sekolah/dashboard', icon: 'dashboard' },
-		{ label: 'Kas Sekolah', href: '/kepala-sekolah/cash', icon: 'cash' },
+		{ label: 'Laporan Keuangan', href: '/kepala-sekolah/reports', icon: 'reports' },
 		{
-			label: 'Manajemen Anggaran',
+			label: 'Persetujuan Ajuan',
 			href: '/kepala-sekolah/budgets',
 			icon: 'budgets',
 			badgeKey: 'pendingBudgets'
-		},
-		{ label: 'Laporan', href: '/kepala-sekolah/reports', icon: 'reports' }
+		}
 	],
 	siswa: [
 		{ label: 'Tagihan Saya', href: '/siswa/bills', icon: 'my-bills' },

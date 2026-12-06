@@ -16,7 +16,7 @@ export const ROUTE_TITLES: Record<string, string> = {
 	'/admin/cash': 'Buku Kas Sekolah',
 	'/admin/budgets': 'Manajemen Anggaran Kegiatan',
 	'/admin/reports': 'Laporan Keuangan',
-	'/kepala-sekolah/dashboard': 'Dashboard Keuangan',
+	'/kepala-sekolah/dashboard': 'Dashboard Eksekutif Kepala Sekolah',
 	'/kepala-sekolah/cash': 'Buku Kas Sekolah',
 	'/kepala-sekolah/budgets': 'Manajemen Anggaran Kegiatan',
 	'/kepala-sekolah/reports': 'Laporan Keuangan',

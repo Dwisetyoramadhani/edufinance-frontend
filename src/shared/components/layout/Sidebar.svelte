@@ -8,6 +8,7 @@
 		FileText,
 		Receipt,
 		Lock,
+		ShieldCheck,
 		X
 	} from 'lucide-svelte';
 	import { getRoleLabel, type AuthUser } from '$shared/types/role.type';
@@ -138,6 +139,18 @@
 					Anda hanya dapat melihat tagihan dan kuitansi milik Anda sendiri.
 				</p>
 			</div>
+		{:else if user.role === 'kepala_sekolah'}
+			<div
+				class="mt-5 rounded-xl border border-white/10 bg-white/[0.04] p-3.5 text-[11.5px] leading-relaxed text-slate-400"
+			>
+				<div class="flex items-center gap-1.5 font-semibold text-slate-200">
+					<ShieldCheck class="h-3.5 w-3.5 text-slate-300" />
+					<span>Otoritas Pengesahan</span>
+				</div>
+				<p class="mt-1.5">
+					Pantau kas, cetak laporan resmi, dan sahkan ajuan anggaran dari Admin.
+				</p>
+			</div>
 		{/if}
 	</nav>
 
@@ -155,6 +168,8 @@
 			</span>
 			{#if user.role === 'siswa'}
 				<span class="truncate">NIS {user.nis ?? '241104'} &bull; Aktif</span>
+			{:else if user.role === 'kepala_sekolah'}
+				<span class="truncate">Audit Log Aktif &bull; RBAC</span>
 			{:else}
 				<span class="truncate">MySQL Terhubung &bull; RBAC</span>
 			{/if}
