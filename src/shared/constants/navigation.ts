@@ -40,7 +40,7 @@ export const ROLE_NAV_ITEMS: Record<UserRole, NavItem[]> = {
 	],
 	siswa: [
 		{ label: 'Tagihan Saya', href: '/siswa/bills', icon: 'my-bills' },
-		{ label: 'Riwayat & Kuitansi', href: '/siswa/bills#riwayat', icon: 'reports' }
+		{ label: 'Riwayat & Kuitansi', href: '/siswa/history', icon: 'reports' }
 	]
 };
 

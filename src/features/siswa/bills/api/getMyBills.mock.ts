@@ -2,10 +2,14 @@ import type { StudentBill } from '$shared/types/bill.type';
 
 export interface VerifiedPaymentHistory {
 	id: number;
+	shortCode: string;
 	receiptCode: string;
 	title: string;
 	paidDate: string;
+	shortDate: string;
+	month: string;
 	cashierName: string;
+	cashierFullName: string;
 	amount: number;
 	billType: string;
 	remainingAmount: number;
@@ -79,10 +83,14 @@ export const STUDENT_MY_BILLS_MOCK: StudentBill[] = [
 export const STUDENT_PAYMENT_HISTORY_MOCK: VerifiedPaymentHistory[] = [
 	{
 		id: 1,
+		shortCode: 'PAY-0502-14',
 		receiptCode: 'PAY-20260502-14',
 		title: 'Cicilan 1 — SPP Mei 2026',
 		paidDate: '02 Mei 2026',
+		shortDate: '02 Mei',
+		month: 'Mei 2026',
 		cashierName: 'Siti Rahmawati',
+		cashierFullName: 'Siti Rahmawati, S.E.',
 		amount: 150_000,
 		billType: 'SPP Bulan Mei 2026',
 		remainingAmount: 100_000,
@@ -90,10 +98,14 @@ export const STUDENT_PAYMENT_HISTORY_MOCK: VerifiedPaymentHistory[] = [
 	},
 	{
 		id: 2,
+		shortCode: 'PAY-0408-03',
 		receiptCode: 'PAY-20260408-03',
-		title: 'Pelunasan — SPP April 2026',
+		title: 'SPP Bulan April 2026',
 		paidDate: '08 Apr 2026',
+		shortDate: '08 Apr',
+		month: 'April 2026',
 		cashierName: 'Siti Rahmawati',
+		cashierFullName: 'Siti Rahmawati, S.E.',
 		amount: 250_000,
 		billType: 'SPP Bulan April 2026',
 		remainingAmount: 0,
@@ -101,12 +113,31 @@ export const STUDENT_PAYMENT_HISTORY_MOCK: VerifiedPaymentHistory[] = [
 	},
 	{
 		id: 3,
+		shortCode: 'PAY-0318-21',
 		receiptCode: 'PAY-20260318-21',
 		title: 'Praktikum Jaringan TKJ',
 		paidDate: '18 Mar 2026',
+		shortDate: '18 Mar',
+		month: 'Maret 2026',
 		cashierName: 'Siti Rahmawati',
+		cashierFullName: 'Siti Rahmawati, S.E.',
 		amount: 350_000,
 		billType: 'Praktikum Jaringan TKJ Genap',
+		remainingAmount: 0,
+		status: 'paid'
+	},
+	{
+		id: 4,
+		shortCode: 'PAY-0309-11',
+		receiptCode: 'PAY-20260309-11',
+		title: 'SPP Bulan Maret 2026',
+		paidDate: '09 Mar 2026',
+		shortDate: '09 Mar',
+		month: 'Maret 2026',
+		cashierName: 'Siti Rahmawati',
+		cashierFullName: 'Siti Rahmawati, S.E.',
+		amount: 250_000,
+		billType: 'SPP Bulan Maret 2026',
 		remainingAmount: 0,
 		status: 'paid'
 	}
