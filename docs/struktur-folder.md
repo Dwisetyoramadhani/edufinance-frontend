@@ -1,141 +1,229 @@
-# Struktur Folder `edufinance-frontend`
+# Struktur Folder & SOP Arsitektur `edufinance-frontend`
 
-Dokumen ini menjadi panduan arsitektur folder untuk proyek **EduFinance Frontend** menggunakan **SvelteKit**, **TypeScript**, dan **Tailwind CSS** dengan pendekatan **feature-based** dan **Role-Based Access Control (RBAC)** untuk 3 peran (`kepala_sekolah`, `admin`, `siswa`).
+Dokumen ini menjadi panduan resmi struktur direktori dan standar pengembangan **EduFinance Frontend** menggunakan **SvelteKit**, **TypeScript**, dan **Tailwind CSS** dengan pendekatan **Feature-Based Architecture** serta **Role-Based Access Control (RBAC)** untuk 3 peran (`kepala_sekolah`, `admin`, `siswa`).
 
-## 1. Pohon Direktori
+## 1. Prinsip Arsitektur & Pemisahan Layer (Separation of Concerns)
+
+* **Feature Isolation:** Setiap domain bisnis memiliki folder sendiri di `src/features/` sehingga perubahan pada satu fitur tidak memengaruhi fitur lain.
+* **Reusable Components:** Komponen, helper, atau tipe yang digunakan oleh $\ge 2$ fitur wajib dipindahkan ke `src/shared/`.
+* **Reuse Antar Role:** Routing dipisah per role di `src/routes/(app)/`, tetapi seluruh route berbagi logic, API, dan komponen dari `src/features/` yang sama tanpa duplikasi kode.
+
+| Layer | Folder SvelteKit | Tanggung Jawab |
+| :--- | :--- | :--- |
+| **App / Route Layer** | `src/routes/` & `src/hooks.server.ts` | Routing per role, layout, proteksi sesi/RBAC (*middleware*), metadata (`<svelte:head>`). |
+| **Feature Layer** | `src/features/` | Business logic, integrasi API, feature components, hooks/state, validasi (Zod), types, barrel export (`index.ts`). |
+| **Shared Layer** | `src/shared/` | Reusable UI & form components, HTTP client, global error handler, config `env`, constants, types, utils. |
+| **Public / Static Layer** | `static/` | Aset statis publik (logo sekolah, gambar, ikon, `robots.txt`). |
+
+## 2. Pohon Direktori
 
 ```text
 edufinance-frontend/
-├── .vscode/                            # Konfigurasi editor VS Code
-├── docs/                               # Dokumentasi proyek (setup.md, PRD.md, struktur-folder.md)
-├── src/
-│   ├── app.d.ts                        # Global TypeScript types (App.Locals untuk user & role)
-│   ├── app.html                        # HTML shell utama SvelteKit
-│   ├── hooks.server.ts                 # Middleware autentikasi & proteksi RBAC per route
-│   │
-│   ├── lib/
-│   │   ├── assets/                     # Aset yang di-bundle Vite (favicon.svg, logo sekolah)
-│   │   │   └── favicon.svg
-│   │   ├── index.ts                    # Barrel export bawaan SvelteKit ($lib)
-│   │   │
-│   │   ├── api/                        # Core HTTP client ke backend Rust
-│   │   │   ├── client.ts               # Fetch wrapper (base URL, auth header, error handling)
-│   │   │   └── endpoints.ts            # Daftar konstanta endpoint API
-│   │   │
-│   │   ├── components/                 # Komponen reusable lintas modul
-│   │   │   ├── layout/                 # Sidebar.svelte, Topbar.svelte, PageHeader.svelte
-│   │   │   └── ui/                     # Button.svelte, Input.svelte, Select.svelte, Modal.svelte,
-│   │   │                               # DataTable.svelte, Badge.svelte, Skeleton.svelte, Toast.svelte
-│   │   │
-│   │   ├── features/                   # Logika, tipe data, API, & komponen per modul bisnis
-│   │   │   ├── auth/                   # LoginForm.svelte, auth.api.ts, auth.types.ts
-│   │   │   ├── dashboard/              # SummaryCards.svelte, CashFlowChart.svelte, dashboard.api.ts
-│   │   │   ├── master-data/            # Manajemen users, students, & categories
-│   │   │   │   ├── students/           # StudentTable.svelte, StudentFormModal.svelte, student.api.ts
-│   │   │   │   ├── categories/         # CategoryList.svelte, category.api.ts
-│   │   │   │   └── users/              # UserTable.svelte, user.api.ts
-│   │   │   ├── payments/               # Modul Pembayaran Siswa (bills, payments, kuitansi)
-│   │   │   │   ├── BillTable.svelte
-│   │   │   │   ├── PaymentModal.svelte
-│   │   │   │   ├── ReceiptPreview.svelte
-│   │   │   │   ├── payment.api.ts
-│   │   │   │   └── payment.types.ts
-│   │   │   ├── cash/                   # Modul Kas Sekolah (pemasukan/pengeluaran & bukti)
-│   │   │   │   ├── TransactionTable.svelte
-│   │   │   │   ├── TransactionFormModal.svelte
-│   │   │   │   ├── cash.api.ts
-│   │   │   │   └── cash.types.ts
-│   │   │   ├── budgets/                # Modul Manajemen Anggaran (pengajuan, approval, realisasi)
-│   │   │   │   ├── BudgetTable.svelte
-│   │   │   │   ├── BudgetProposalForm.svelte
-│   │   │   │   ├── BudgetApprovalModal.svelte
-│   │   │   │   ├── ExpenseRealizationModal.svelte
-│   │   │   │   ├── budget.api.ts
-│   │   │   │   └── budget.types.ts
-│   │   │   ├── reports/                # Modul Laporan & trigger unduh PDF dari backend Rust
-│   │   │   │   ├── ReportFilterBar.svelte
-│   │   │   │   └── report.api.ts
-│   │   │   └── audit-logs/             # AuditLogTable.svelte, audit.api.ts
-│   │   │
-│   │   ├── state/                      # Global state menggunakan Svelte 5 runes (.svelte.ts)
-│   │   │   ├── auth.svelte.ts          # State user aktif & role
-│   │   │   └── toast.svelte.ts         # Notifikasi error/sukses (validasi, saldo kurang, dll.)
-│   │   │
-│   │   ├── types/                      # Tipe global lintas fitur
-│   │   │   ├── api.types.ts            # Response wrapper, PaginationMeta, ErrorResponse
-│   │   │   └── role.types.ts           # Type 'kepala_sekolah' | 'admin' | 'siswa'
-│   │   │
-│   │   └── utils/                      # Fungsi helper murni
-│   │       ├── format-currency.ts      # Format mata uang (Rp5.000.000)
-│   │       ├── format-date.ts          # Format tanggal Indonesia
-│   │       ├── permissions.ts          # Helper cek izin aksi per role
-│   │       └── download-file.ts        # Handler blob untuk unduh PDF laporan & kuitansi
-│   │
-│   └── routes/                         # File-based routing SvelteKit
-│       ├── layout.css                  # Tailwind v4 (@import 'tailwindcss', @theme)
-│       ├── +layout.svelte              # Root layout (import layout.css & Toast container)
-│       ├── +page.server.ts             # Redirect otomatis ke /dashboard atau /login
-│       │
-│       ├── (auth)/                     # Route group tanpa sidebar/navbar
-│       │   ├── +layout.svelte
-│       │   └── login/
-│       │       └── +page.svelte
-│       │
-│       └── (app)/                      # Route group utama (terproteksi auth + layout dashboard)
-│           ├── +layout.server.ts       # Validasi sesi & kirim data user/role ke semua halaman
-│           ├── +layout.svelte          # Wrapper Sidebar + Topbar dinamis sesuai role
-│           ├── dashboard/
-│           │   └── +page.svelte        # Menampilkan ringkasan sesuai role
-│           ├── my-bills/               # Khusus role Siswa (tagihan & kuitansi pribadi)
-│           │   └── +page.svelte
-│           ├── payments/               # Manajemen tagihan & pembayaran seluruh siswa (Admin)
-│           │   ├── +page.svelte
-│           │   └── [billId]/+page.svelte
-│           ├── cash/                   # Kas sekolah: pemasukan, pengeluaran, filter kategori
-│           │   └── +page.svelte
-│           ├── budgets/                # Daftar pengajuan anggaran
-│           │   ├── +page.svelte
-│           │   ├── create/+page.svelte # Input pengajuan & rincian item (Admin)
-│           │   └── [id]/+page.svelte   # Detail alokasi, approval (Kepsek), & realisasi (Admin)
-│           ├── reports/                # Halaman filter & cetak 5 jenis laporan PDF
-│           │   └── +page.svelte
-│           ├── master/                 # Khusus Admin (Bendahara)
-│           │   ├── students/+page.svelte
-│           │   ├── categories/+page.svelte
-│           │   └── users/+page.svelte
-│           └── audit-logs/             # Riwayat aktivitas sistem (Admin)
-│               └── +page.svelte
-│
-├── static/                             # Aset statis yang disajikan langsung di root URL
+├── .svelte-kit/                         # Auto-generated oleh SvelteKit (gitignore)
+├── .vscode/                             # Konfigurasi editor VS Code
+├── docs/                                # Dokumentasi proyek (PRD.md, setup.md, struktur-folder.md)
+├── static/                              # Public layer (pengganti public/ di Next.js)
+│   ├── images/                          # Logo sekolah, ilustrasi
 │   └── robots.txt
-├── .env                                # Konfigurasi lokal (PUBLIC_API_URL) — masuk .gitignore
-├── .env.example                        # Template environment variables untuk repository
+├── src/
+│   ├── app.d.ts                         # Global types (App.Locals untuk user & role)
+│   ├── app.html                         # HTML entry template
+│   ├── hooks.server.ts                  # Middleware autentikasi & proteksi RBAC per role
+│   │
+│   ├── styles/
+│   │   └── app.css                      # Tailwind CSS v4 (@import 'tailwindcss', @theme)
+│   │
+│   ├── routes/                          # App Layer — HANYA routing, metadata, & panggil component
+│   │   ├── +layout.svelte               # Root layout (import app.css & Toast)
+│   │   ├── +page.server.ts              # Redirect otomatis sesuai role / ke /login
+│   │   │
+│   │   ├── (auth)/                      # Sejajar dengan (app), tanpa Sidebar/Topbar
+│   │   │   ├── +layout.svelte
+│   │   │   └── login/
+│   │   │       └── +page.svelte         # Memanggil <LoginPage /> dari $features/auth
+│   │   │
+│   │   └── (app)/                       # Terproteksi login + Layout Dashboard
+│   │       ├── +layout.server.ts        # Validasi sesi & kirim user/role ke semua halaman
+│   │       ├── +layout.svelte           # Shell Sidebar + Topbar dinamis sesuai role
+│   │       │
+│   │       ├── admin/                   # Route khusus Admin (Bendahara)
+│   │       │   ├── dashboard/+page.svelte
+│   │       │   ├── payments/
+│   │       │   │   ├── +page.svelte
+│   │       │   │   └── [billId]/+page.svelte
+│   │       │   ├── cash/+page.svelte
+│   │       │   ├── budgets/
+│   │       │   │   ├── +page.svelte
+│   │       │   │   ├── create/+page.svelte
+│   │       │   │   └── [id]/+page.svelte
+│   │       │   ├── reports/+page.svelte
+│   │       │   ├── master/
+│   │       │   │   ├── students/+page.svelte
+│   │       │   │   ├── categories/+page.svelte
+│   │       │   │   └── users/+page.svelte
+│   │       │   └── audit-logs/+page.svelte
+│   │       │
+│   │       ├── kepala-sekolah/          # Route khusus Kepala Sekolah
+│   │       │   ├── dashboard/+page.svelte
+│   │       │   ├── cash/+page.svelte            # Read-only pantau kas
+│   │       │   ├── budgets/
+│   │       │   │   ├── +page.svelte
+│   │       │   │   └── [id]/+page.svelte        # Detail & aksi Approve/Reject
+│   │       │   └── reports/+page.svelte
+│   │       │
+│   │       └── siswa/                   # Route khusus Siswa
+│   │           ├── dashboard/+page.svelte
+│   │           └── bills/
+│   │               ├── +page.svelte             # Daftar tagihan & riwayat pribadi
+│   │               └── [billId]/+page.svelte    # Detail & unduh kuitansi
+│   │
+│   ├── features/                        # Feature Layer — Terisolasi per domain bisnis
+│   │   ├── auth/
+│   │   │   ├── api/                     # login.api.ts, logout.api.ts
+│   │   │   ├── components/              # LoginPage.svelte, LoginForm.svelte
+│   │   │   ├── hooks/                   # useAuth.svelte.ts
+│   │   │   ├── types/                   # auth-response.type.ts
+│   │   │   ├── validation/              # login.schema.ts (Zod)
+│   │   │   └── index.ts                 # Barrel export (public API feature)
+│   │   │
+│   │   ├── dashboard/
+│   │   │   ├── api/                     # getDashboardSummary.api.ts
+│   │   │   ├── components/              # AdminDashboard.svelte, KepsekDashboard.svelte, SiswaDashboard.svelte, CashFlowChart.svelte
+│   │   │   ├── hooks/                   # useDashboard.svelte.ts
+│   │   │   ├── types/                   # dashboard.type.ts
+│   │   │   └── index.ts
+│   │   │
+│   │   ├── payments/                    # Dipakai bersama oleh /admin/payments & /siswa/bills
+│   │   │   ├── api/                     # getBills.api.ts, createPayment.api.ts, downloadReceipt.api.ts
+│   │   │   ├── components/              # BillTable.svelte, PaymentModal.svelte, StudentBillList.svelte
+│   │   │   ├── hooks/                   # useBills.svelte.ts, useCreatePayment.svelte.ts
+│   │   │   ├── services/                # payment.service.ts (kalkulasi sisa cicilan/status)
+│   │   │   ├── types/                   # bill.type.ts, payment.type.ts
+│   │   │   ├── validation/              # payment.schema.ts
+│   │   │   └── index.ts
+│   │   │
+│   │   ├── cash/                        # Dipakai bersama oleh /admin/cash & /kepala-sekolah/cash
+│   │   │   ├── api/                     # getTransactions.api.ts, createTransaction.api.ts
+│   │   │   ├── components/              # CashTable.svelte, TransactionFormModal.svelte
+│   │   │   ├── hooks/                   # useTransactions.svelte.ts
+│   │   │   ├── types/                   # transaction.type.ts
+│   │   │   ├── validation/              # transaction.schema.ts
+│   │   │   └── index.ts
+│   │   │
+│   │   ├── budgets/                     # Dipakai bersama oleh /admin/budgets & /kepala-sekolah/budgets
+│   │   │   ├── api/                     # getBudgets.api.ts, createBudget.api.ts, approveBudget.api.ts, createExpense.api.ts
+│   │   │   ├── components/              # BudgetTable.svelte, BudgetProposalForm.svelte, ApprovalModal.svelte, RealizationModal.svelte
+│   │   │   ├── hooks/                   # useBudgets.svelte.ts, useBudgetApproval.svelte.ts
+│   │   │   ├── services/                # budget.service.ts (hitung sisa & % realisasi)
+│   │   │   ├── types/                   # budget.type.ts, expense.type.ts, approval.type.ts
+│   │   │   ├── validation/              # budget-proposal.schema.ts, expense.schema.ts
+│   │   │   └── index.ts
+│   │   │
+│   │   ├── reports/                     # Dipakai bersama oleh /admin/reports & /kepala-sekolah/reports
+│   │   │   ├── api/                     # exportReportPdf.api.ts
+│   │   │   ├── components/              # ReportFilterBar.svelte, ReportCardList.svelte
+│   │   │   ├── types/                   # report-filter.type.ts
+│   │   │   └── index.ts
+│   │   │
+│   │   ├── master-data/                 # Khusus /admin/master/* (students, categories, users)
+│   │   │   ├── api/                     # students.api.ts, categories.api.ts, users.api.ts
+│   │   │   ├── components/              # StudentTable.svelte, StudentModal.svelte, CategoryManager.svelte, UserTable.svelte
+│   │   │   ├── hooks/                   # useStudents.svelte.ts, useCategories.svelte.ts
+│   │   │   ├── types/                   # student.type.ts, category.type.ts, user.type.ts
+│   │   │   ├── validation/              # student.schema.ts, category.schema.ts
+│   │   │   └── index.ts
+│   │   │
+│   │   └── audit-logs/                  # Khusus /admin/audit-logs
+│   │       ├── api/                     # getAuditLogs.api.ts
+│   │       ├── components/              # AuditLogTable.svelte
+│   │       ├── types/                   # audit-log.type.ts
+│   │       └── index.ts
+│   │
+│   └── shared/                          # Shared Layer — Dipakai oleh >= 2 fitur
+│       ├── components/
+│       │   ├── ui/                      # Button.svelte, Modal.svelte, DataTable.svelte, Badge.svelte, Skeleton.svelte, EmptyState.svelte, ErrorState.svelte
+│       │   ├── form/                    # FormInput.svelte, FormSelect.svelte, FormCurrencyInput.svelte, FormDatePicker.svelte
+│       │   └── layout/                  # Sidebar.svelte, Topbar.svelte, PageHeader.svelte
+│       ├── config/
+│       │   └── env.ts                   # Akses terpusat PUBLIC_API_URL
+│       ├── constants/
+│       │   ├── routes.ts                # Konstanta path per role
+│       │   └── navigation.ts            # Menu sidebar per role
+│       ├── hooks/                       # useDebounce.svelte.ts, useToast.svelte.ts
+│       ├── lib/
+│       │   └── api-client.ts            # Fetch/Axios instance + auth interceptor
+│       ├── types/
+│       │   ├── api-response.type.ts     # Wrapper response & pagination
+│       │   └── role.type.ts             # 'kepala_sekolah' | 'admin' | 'siswa'
+│       └── utils/
+│           ├── error-handler.ts         # Global handler status 400, 401, 403, 404, 409, 422, 500
+│           ├── format-currency.ts       # Format Rp5.000.000
+│           ├── format-date.ts           # Format tanggal Indonesia
+│           ├── download-file.ts         # Trigger download Blob PDF
+│           └── permissions.ts           # Cek hak aksi per role
+│
+├── .env                                 # Konfigurasi lokal (gitignore)
+├── .env.example                         # Template environment variables
 ├── .gitignore
 ├── package.json
-├── svelte.config.js
+├── svelte.config.js                     # Konfigurasi path alias ($features, $shared, $styles)
 ├── tsconfig.json
 └── vite.config.ts
 ```
 
-*(Folder `.svelte-kit/` dan `node_modules/` merupakan folder hasil generate otomatis dan tidak perlu dikelola manual.)*
+## 3. Konfigurasi Path Alias (`svelte.config.js`)
 
-## 2. Pemetaan Route & Hak Akses (RBAC)
+Semua import wajib menggunakan path alias berikut:
+
+```js
+import adapter from '@sveltejs/adapter-auto';
+
+/** @type {import('@sveltejs/kit').Config} */
+const config = {
+	kit: {
+		adapter: adapter(),
+		alias: {
+			$features: 'src/features',
+			$shared: 'src/shared',
+			$styles: 'src/styles'
+		}
+	}
+};
+
+export default config;
+```
+
+## 4. Pemetaan Route & Hak Akses (RBAC)
 
 | Route | Kepala Sekolah (`kepala_sekolah`) | Admin / Bendahara (`admin`) | Siswa (`siswa`) |
-| ----- | ----- | ----- | ----- |
-| `/dashboard` | Ringkasan & Grafik | Ringkasan & Grafik | Ringkasan Tagihan Pribadi |
-| `/my-bills` | — | — | Lihat Tagihan & Unduh Kuitansi |
-| `/payments` | — | Kelola Tagihan & Bayar | — |
-| `/cash` | Read-only (Pantau) | Kelola Pemasukan/Pengeluaran | — |
-| `/budgets` & `/budgets/[id]` | Pantau & Approve/Reject | Ajukan & Catat Realisasi | — |
-| `/reports` | Lihat & Cetak PDF | Lihat & Cetak PDF | — |
-| `/master/*` & `/audit-logs` | — | Akses Penuh | — |
+| :--- | :---: | :---: | :---: |
+| `/admin/*` | — | Akses Penuh | — |
+| `/kepala-sekolah/*` | Akses Penuh | — | — |
+| `/siswa/*` | — | — | Akses Penuh (Data Pribadi) |
+| `/login` | Publik (Guest) | Publik (Guest) | Publik (Guest) |
 
-## 3. Konvensi Penamaan & Prinsip Arsitektur
+## 5. Aturan Inti SOP Pengembangan
 
-* **Isolasi Fitur (`src/lib/features/`):** Setiap modul bisnis (Pembayaran, Kas, Anggaran, Laporan, Master Data) memiliki folder tersendiri untuk komponen, tipe TypeScript, dan pemanggilan API.
-* **Proteksi Berlapis:** `hooks.server.ts` memvalidasi akses route di sisi server sebelum halaman dirender, sedangkan `src/lib/utils/permissions.ts` mengontrol visibilitas tombol aksi di UI sesuai role.
-* **Penamaan File & Folder:**
-  * Folder menggunakan `kebab-case` (contoh: `master-data`, `audit-logs`).
-  * Komponen Svelte menggunakan `PascalCase` (contoh: `BudgetApprovalModal.svelte`).
-  * File logika/utilitas menggunakan `kebab-case` dengan sufiks peran (`.api.ts`, `.types.ts`, `.svelte.ts`).
+### 5.1 Standar Penamaan
+| Jenis | Gaya | Contoh |
+| :--- | :--- | :--- |
+| **Component** | `PascalCase` | `BudgetApprovalModal.svelte` |
+| **Hook / Rune State** | `camelCase` + prefix `use` | `useBudgets.svelte.ts` |
+| **API** | `camelCase` + `.api.ts` | `getBudgets.api.ts` |
+| **Service** | `camelCase` + `.service.ts` | `budget.service.ts` |
+| **Type** | `kebab-case` + `.type.ts` | `auth-response.type.ts` |
+| **Validation Schema** | `kebab-case` + `.schema.ts` | `login.schema.ts` |
+| **Constant** | `kebab-case` | `dashboard-route.ts` |
+| **Folder** | `kebab-case` | `master-data`, `audit-logs` |
+
+### 5.2 Aturan Halaman, Import, & Barrel Export
+* **Halaman Tipis (`+page.svelte`):** Hanya bertugas untuk routing, metadata (`<svelte:head>`), dan memanggil komponen dari `$features/*`. Business logic dan request API tidak boleh ditulis langsung di `+page.svelte`.
+* **Barrel Export (`index.ts`):** Setiap folder di `src/features/<nama-fitur>/` wajib memiliki `index.ts` sebagai *public API*.
+* **Dilarang Cross-Feature Import Internal:** Import antar fitur hanya boleh melalui `index.ts` (contoh: `import { useCategories } from '$features/master-data'`, bukan `$features/master-data/hooks/useCategories.svelte'`).
+
+### 5.3 State Management & Error Handling
+* **Server State:** Gunakan `@tanstack/svelte-query` (atau SvelteKit load function + TanStack Query), jangan `fetch` manual di dalam `$effect` + `$state`.
+* **Form State:** Gunakan `zod` (+ komponen form reusable di `$shared/components/form/`).
+* **Derived State:** Gunakan `$derived(...)` untuk nilai turunan; jangan membuat `$state` baru.
+* **Global Error Handler:** Semua error HTTP (`400`, `401`, `403`, `404`, `409`, `422`, `500`) ditangani terpusat di `$shared/utils/error-handler.ts`.
+* **Environment Variables:** Selalu baca dari `$shared/config/env.ts`, jangan langsung memanggil `import.meta.env` di komponen.

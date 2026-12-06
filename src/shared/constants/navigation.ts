@@ -1,0 +1,50 @@
+import type { UserRole } from '$shared/types/role.type';
+
+export type NavIconName =
+	| 'dashboard'
+	| 'payments'
+	| 'cash'
+	| 'budgets'
+	| 'reports'
+	| 'my-bills';
+
+export interface NavItem {
+	label: string;
+	href: string;
+	icon: NavIconName;
+	badgeKey?: 'pendingBudgets';
+}
+
+export const ROLE_NAV_ITEMS: Record<UserRole, NavItem[]> = {
+	admin: [
+		{ label: 'Dashboard', href: '/admin/dashboard', icon: 'dashboard' },
+		{ label: 'Pembayaran Siswa', href: '/admin/payments', icon: 'payments' },
+		{ label: 'Kas Sekolah', href: '/admin/cash', icon: 'cash' },
+		{
+			label: 'Manajemen Anggaran',
+			href: '/admin/budgets',
+			icon: 'budgets',
+			badgeKey: 'pendingBudgets'
+		},
+		{ label: 'Laporan', href: '/admin/reports', icon: 'reports' }
+	],
+	kepala_sekolah: [
+		{ label: 'Dashboard', href: '/kepala-sekolah/dashboard', icon: 'dashboard' },
+		{ label: 'Kas Sekolah', href: '/kepala-sekolah/cash', icon: 'cash' },
+		{
+			label: 'Manajemen Anggaran',
+			href: '/kepala-sekolah/budgets',
+			icon: 'budgets',
+			badgeKey: 'pendingBudgets'
+		},
+		{ label: 'Laporan', href: '/kepala-sekolah/reports', icon: 'reports' }
+	],
+	siswa: [
+		{ label: 'Dashboard', href: '/siswa/dashboard', icon: 'dashboard' },
+		{ label: 'Tagihan Saya', href: '/siswa/bills', icon: 'my-bills' }
+	]
+};
+
+export function getNavItemsForRole(role: UserRole): NavItem[] {
+	return ROLE_NAV_ITEMS[role] ?? [];
+}

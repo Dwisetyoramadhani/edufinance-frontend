@@ -1,21 +1,13 @@
 <script lang="ts">
 	import { page } from '$app/state';
-	import Sidebar from '#lib/components/layout/Sidebar.svelte';
-	import Topbar from '#lib/components/layout/Topbar.svelte';
+	import Sidebar from '$shared/components/layout/Sidebar.svelte';
+	import Topbar from '$shared/components/layout/Topbar.svelte';
+	import { ROUTE_TITLES } from '$shared/constants/routes';
 	import type { LayoutProps } from './$types';
 
 	let { data, children }: LayoutProps = $props();
 
 	let mobileSidebarOpen = $state(false);
-
-	const ROUTE_TITLES: Record<string, string> = {
-		'/dashboard': 'Dashboard Keuangan',
-		'/payments': 'Pembayaran & Tagihan Siswa',
-		'/cash': 'Buku Kas Sekolah',
-		'/budgets': 'Manajemen Anggaran',
-		'/reports': 'Laporan Keuangan',
-		'/my-bills': 'Tagihan Saya'
-	};
 
 	let pageTitle = $derived.by(() => {
 		const pathname = page.url.pathname;

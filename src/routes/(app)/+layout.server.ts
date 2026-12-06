@@ -1,9 +1,8 @@
-import type { AuthUser } from '#lib/types/role.types.ts';
-import { ADMIN_DASHBOARD_MOCK } from '#lib/features/dashboard/dashboard.mock.ts';
+import { ADMIN_DASHBOARD_MOCK } from '$features/dashboard';
+import type { AuthUser } from '$shared/types/role.type';
 import type { LayoutServerLoad } from './$types';
 
 export const load: LayoutServerLoad = ({ locals }) => {
-	// Default mock user selama autentikasi backend Rust belum terhubung
 	const user: AuthUser = locals.user ?? {
 		id: 1,
 		username: 'siti.rahmawati',

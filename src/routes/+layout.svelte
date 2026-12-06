@@ -1,13 +1,12 @@
 <script lang="ts">
-	import './layout.css';
-	import logoEduFinance from '#lib/assets/logo-edufinance.png';
+	import '$styles/app.css';
 	import type { LayoutProps } from './$types';
 
 	let { children }: LayoutProps = $props();
 </script>
 
 <svelte:head>
-	<link rel="icon" href={logoEduFinance} />
+	<link rel="icon" href="/images/logo-edufinance.png" />
 	<title>EduFinance — SMKN 4 Bojonegoro</title>
 </svelte:head>
 
