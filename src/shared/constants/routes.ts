@@ -14,12 +14,12 @@ export const ROUTE_TITLES: Record<string, string> = {
 	'/admin/dashboard': 'Dashboard Keuangan',
 	'/admin/payments': 'Pembayaran & Tagihan Siswa',
 	'/admin/cash': 'Buku Kas Sekolah',
-	'/admin/budgets': 'Manajemen Anggaran',
+	'/admin/budgets': 'Manajemen Anggaran Kegiatan',
 	'/admin/reports': 'Laporan Keuangan',
 	'/kepala-sekolah/dashboard': 'Dashboard Keuangan',
 	'/kepala-sekolah/cash': 'Buku Kas Sekolah',
-	'/kepala-sekolah/budgets': 'Manajemen Anggaran',
+	'/kepala-sekolah/budgets': 'Manajemen Anggaran Kegiatan',
 	'/kepala-sekolah/reports': 'Laporan Keuangan',
-	'/siswa/dashboard': 'Dashboard Siswa',
-	'/siswa/bills': 'Tagihan Saya'
+	'/siswa/dashboard': 'Portal Keuangan Siswa',
+	'/siswa/bills': 'Portal Keuangan Siswa'
 };

@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { AdminDashboard } from '$features/dashboard';
+	import { AdminDashboard } from '$features/admin/dashboard';
 	import type { PageProps } from './$types';
 
 	let { data }: PageProps = $props();

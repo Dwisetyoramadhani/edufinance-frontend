@@ -1,4 +1,4 @@
-import { ADMIN_DASHBOARD_MOCK } from '$features/dashboard';
+import { ADMIN_DASHBOARD_MOCK } from '$features/admin/dashboard';
 import type { AuthUser } from '$shared/types/role.type';
 import type { LayoutServerLoad } from './$types';
 

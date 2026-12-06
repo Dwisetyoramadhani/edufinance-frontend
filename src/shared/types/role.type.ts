@@ -6,6 +6,9 @@ export interface AuthUser {
 	fullName: string;
 	initials: string;
 	role: UserRole;
+	nis?: string;
+	className?: string;
+	major?: string;
 }
 
 export const ROLE_LABELS: Record<UserRole, string> = {

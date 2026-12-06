@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { PaymentsPage } from '$features/payments';
+	import { PaymentsPage } from '$features/admin/payments';
 	import type { PageProps } from './$types';
 
 	let { data }: PageProps = $props();

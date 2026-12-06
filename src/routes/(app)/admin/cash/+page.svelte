@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { CashPage } from '$features/cash';
+	import { CashPage } from '$features/admin/cash';
 	import type { PageProps } from './$types';
 
 	let { data }: PageProps = $props();

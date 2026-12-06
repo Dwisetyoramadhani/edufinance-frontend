@@ -15,3 +15,11 @@ export function canApproveBudget(role: UserRole): boolean {
 export function canRecordCashTransaction(role: UserRole): boolean {
 	return role === 'admin';
 }
+
+export function canProposeBudget(role: UserRole): boolean {
+	return role === 'admin';
+}
+
+export function canRecordExpenseRealization(role: UserRole): boolean {
+	return role === 'admin';
+}

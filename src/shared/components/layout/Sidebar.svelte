@@ -7,6 +7,7 @@
 		ClipboardList,
 		FileText,
 		Receipt,
+		Lock,
 		X
 	} from 'lucide-svelte';
 	import { getRoleLabel, type AuthUser } from '$shared/types/role.type';
@@ -31,6 +32,7 @@
 	let homeHref = $derived(getDefaultDashboardRoute(user.role));
 
 	function isActive(href: string): boolean {
+		if (href.includes('#')) return false;
 		const pathname = page.url.pathname;
 		return pathname === href || pathname.startsWith(`${href}/`);
 	}
@@ -123,6 +125,20 @@
 				</li>
 			{/each}
 		</ul>
+
+		{#if user.role === 'siswa'}
+			<div
+				class="mt-5 rounded-xl border border-white/10 bg-white/[0.04] p-3.5 text-[11.5px] leading-relaxed text-slate-400"
+			>
+				<div class="flex items-center gap-1.5 font-semibold text-slate-200">
+					<Lock class="h-3.5 w-3.5 text-slate-300" />
+					<span>Akses Pribadi</span>
+				</div>
+				<p class="mt-1.5">
+					Anda hanya dapat melihat tagihan dan kuitansi milik Anda sendiri.
+				</p>
+			</div>
+		{/if}
 	</nav>
 
 	<!-- Sidebar Footer -->
@@ -137,7 +153,11 @@
 				></span>
 				<span class="relative inline-flex h-2 w-2 rounded-full bg-emerald-400"></span>
 			</span>
-			<span class="truncate">MySQL Terhubung &bull; RBAC</span>
+			{#if user.role === 'siswa'}
+				<span class="truncate">NIS {user.nis ?? '241104'} &bull; Aktif</span>
+			{:else}
+				<span class="truncate">MySQL Terhubung &bull; RBAC</span>
+			{/if}
 		</div>
 
 		<!-- User Profile -->
@@ -149,7 +169,13 @@
 			</div>
 			<div class="min-w-0 flex-1">
 				<div class="truncate text-[12.5px] font-semibold text-white">{user.fullName}</div>
-				<div class="truncate text-[11px] text-slate-400">{getRoleLabel(user.role)}</div>
+				<div class="truncate text-[11px] text-slate-400">
+					{#if user.role === 'siswa' && user.className}
+						Siswa &bull; {user.className}
+					{:else}
+						{getRoleLabel(user.role)}
+					{/if}
+				</div>
 			</div>
 		</div>
 	</div>
