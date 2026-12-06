@@ -10,15 +10,11 @@
 
 	const ROUTE_TITLES: Record<string, string> = {
 		'/dashboard': 'Dashboard Keuangan',
-		'/payments': 'Pembayaran Siswa',
+		'/payments': 'Pembayaran & Tagihan Siswa',
 		'/cash': 'Kas Sekolah',
 		'/budgets': 'Manajemen Anggaran',
 		'/reports': 'Laporan Keuangan',
-		'/my-bills': 'Tagihan Saya',
-		'/master/students': 'Master Data Siswa',
-		'/master/categories': 'Master Kategori Kas',
-		'/master/users': 'Manajemen Akun Pengguna',
-		'/audit-logs': 'Audit Log Sistem'
+		'/my-bills': 'Tagihan Saya'
 	};
 
 	let pageTitle = $derived.by(() => {
