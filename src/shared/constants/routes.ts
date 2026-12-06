@@ -21,5 +21,6 @@ export const ROUTE_TITLES: Record<string, string> = {
 	'/kepala-sekolah/budgets': 'Manajemen Anggaran Kegiatan',
 	'/kepala-sekolah/reports': 'Pusat Laporan & Cetak PDF',
 	'/siswa/dashboard': 'Portal Keuangan Siswa',
-	'/siswa/bills': 'Portal Keuangan Siswa'
+	'/siswa/bills': 'Portal Keuangan Siswa',
+	'/siswa/history': 'Riwayat Pembayaran & Kuitansi'
 };
