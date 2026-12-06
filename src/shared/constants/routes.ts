@@ -15,11 +15,11 @@ export const ROUTE_TITLES: Record<string, string> = {
 	'/admin/payments': 'Pembayaran & Tagihan Siswa',
 	'/admin/cash': 'Buku Kas Sekolah',
 	'/admin/budgets': 'Manajemen Anggaran Kegiatan',
-	'/admin/reports': 'Laporan Keuangan',
+	'/admin/reports': 'Pusat Laporan & Cetak PDF',
 	'/kepala-sekolah/dashboard': 'Dashboard Eksekutif Kepala Sekolah',
 	'/kepala-sekolah/cash': 'Buku Kas Sekolah',
 	'/kepala-sekolah/budgets': 'Manajemen Anggaran Kegiatan',
-	'/kepala-sekolah/reports': 'Laporan Keuangan',
+	'/kepala-sekolah/reports': 'Pusat Laporan & Cetak PDF',
 	'/siswa/dashboard': 'Portal Keuangan Siswa',
 	'/siswa/bills': 'Portal Keuangan Siswa'
 };
