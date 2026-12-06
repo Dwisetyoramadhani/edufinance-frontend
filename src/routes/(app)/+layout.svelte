@@ -11,7 +11,7 @@
 	const ROUTE_TITLES: Record<string, string> = {
 		'/dashboard': 'Dashboard Keuangan',
 		'/payments': 'Pembayaran & Tagihan Siswa',
-		'/cash': 'Kas Sekolah',
+		'/cash': 'Buku Kas Sekolah',
 		'/budgets': 'Manajemen Anggaran',
 		'/reports': 'Laporan Keuangan',
 		'/my-bills': 'Tagihan Saya'

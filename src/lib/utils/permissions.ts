@@ -74,3 +74,7 @@ export function canExportReports(role: UserRole): boolean {
 export function canApproveBudget(role: UserRole): boolean {
 	return role === 'kepala_sekolah';
 }
+
+export function canRecordCashTransaction(role: UserRole): boolean {
+	return role === 'admin';
+}
