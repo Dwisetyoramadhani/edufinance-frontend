@@ -101,7 +101,7 @@
 				type="button"
 				onclick={() => (showPassword = !showPassword)}
 				aria-label={showPassword ? 'Sembunyikan kata sandi' : 'Tampilkan kata sandi'}
-				class="absolute top-1/2 right-3 -translate-y-1/2 rounded-lg p-1 text-slate-500 transition-colors hover:text-slate-800"
+				class="absolute top-1/2 right-3 -translate-y-1/2 cursor-pointer rounded-lg p-1 text-slate-500 transition-colors hover:text-slate-800"
 			>
 				{#if showPassword}
 					<EyeOff class="h-4 w-4" />
@@ -121,7 +121,7 @@
 			<input
 				type="checkbox"
 				bind:checked={rememberMe}
-				class="h-4 w-4 rounded border-slate-300 text-[#0d52d6] focus:ring-[#0d52d6]"
+				class="h-4 w-4 cursor-pointer rounded border-slate-300 text-[#0d52d6] focus:ring-[#0d52d6]"
 			/>
 			<span>Ingat sesi login</span>
 		</label>
@@ -129,7 +129,7 @@
 		<button
 			type="button"
 			onclick={handleForgotPassword}
-			class="text-xs font-semibold text-[#1456d6] transition-colors hover:text-[#0f46b3]"
+			class="cursor-pointer text-xs font-semibold text-[#1456d6] transition-colors hover:text-[#0f46b3]"
 		>
 			Lupa sandi?
 		</button>
@@ -145,7 +145,7 @@
 	<button
 		type="submit"
 		disabled={isSubmitting}
-		class="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-[#0d52d6] px-4 py-3 text-sm font-semibold text-white shadow-sm shadow-blue-900/15 transition-colors hover:bg-[#0a43b3] disabled:cursor-not-allowed disabled:opacity-60"
+		class="inline-flex w-full cursor-pointer items-center justify-center gap-2 rounded-xl bg-[#0d52d6] px-4 py-3 text-sm font-semibold text-white shadow-sm shadow-blue-900/15 transition-colors hover:bg-[#0a43b3] disabled:cursor-not-allowed disabled:opacity-60"
 	>
 		<LogIn class="h-4 w-4 shrink-0" />
 		<span>{isSubmitting ? 'Memproses...' : 'Masuk'}</span>
