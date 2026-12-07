@@ -16,35 +16,35 @@
 	const dashboard = ADMIN_DASHBOARD_MOCK;
 </script>
 
-<div class="space-y-5">
+<div class="space-y-4 sm:space-y-5">
 	<SummaryCards
 		summary={dashboard.summary}
 		budgetRealization={dashboard.budgetRealization}
 		{role}
 	/>
 
-	<section class="grid grid-cols-1 gap-5 lg:grid-cols-12">
-		<div class="flex flex-col lg:col-span-7">
+	<section class="grid grid-cols-1 gap-4 2xl:grid-cols-12 2xl:gap-5">
+		<div class="flex flex-col 2xl:col-span-7">
 			<div class="flex-1 [&>div]:h-full">
 				<CashFlowChart rangeLabel={dashboard.cashFlowRangeLabel} data={dashboard.cashFlow} />
 			</div>
 		</div>
 
-		<div class="flex flex-col lg:col-span-5">
+		<div class="flex flex-col 2xl:col-span-5">
 			<div class="flex-1 [&>div]:h-full">
 				<PendingApprovalsCard items={dashboard.pendingBudgets} />
 			</div>
 		</div>
 	</section>
 
-	<section class="grid grid-cols-1 gap-5 lg:grid-cols-12">
-		<div class="flex flex-col lg:col-span-7">
+	<section class="grid grid-cols-1 gap-4 2xl:grid-cols-12 2xl:gap-5">
+		<div class="flex flex-col 2xl:col-span-7">
 			<div class="flex-1 [&>div]:h-full">
 				<RecentTransactionsCard transactions={dashboard.recentTransactions} />
 			</div>
 		</div>
 
-		<div class="flex flex-col lg:col-span-5">
+		<div class="flex flex-col 2xl:col-span-5">
 			<div class="flex-1 [&>div]:h-full">
 				<ActiveArrearsCard items={dashboard.activeArrears} />
 			</div>

@@ -17,7 +17,7 @@
 	});
 </script>
 
-<div class="flex h-screen overflow-hidden bg-[#f4f6fa] text-slate-900">
+<div class="flex h-[100dvh] min-h-0 overflow-hidden bg-[#f4f6fa] text-slate-900">
 	<Sidebar
 		user={data.user}
 		pendingBudgetCount={data.pendingBudgetCount}
@@ -25,7 +25,7 @@
 		onCloseMobile={() => (mobileSidebarOpen = false)}
 	/>
 
-	<div class="flex min-w-0 flex-1 flex-col overflow-hidden">
+		<div class="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
 		<Topbar
 			title={pageTitle}
 			academicPeriod={data.academicPeriod}
@@ -33,8 +33,8 @@
 			onOpenMobile={() => (mobileSidebarOpen = true)}
 		/>
 
-		<main class="flex-1 overflow-y-auto p-4 sm:p-6">
-			<div class="mx-auto w-full max-w-[1360px]">
+		<main class="min-h-0 flex-1 overflow-y-auto p-3 sm:p-5 2xl:p-6">
+			<div class="mx-auto w-full max-w-[1440px]">
 				{@render children()}
 			</div>
 		</main>

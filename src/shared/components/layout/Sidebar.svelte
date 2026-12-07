@@ -9,8 +9,8 @@
 		Receipt,
 		Lock,
 		ShieldCheck,
-	X,
-	LogOut
+		X,
+		LogOut
 	} from 'lucide-svelte';
 	import { getRoleLabel, type AuthUser } from '$shared/types/role.type';
 	import { getNavItemsForRole, type NavIconName } from '$shared/constants/navigation';
@@ -55,21 +55,21 @@
 	<button
 		type="button"
 		aria-label="Tutup menu navigasi"
-		class="fixed inset-0 z-40 bg-slate-950/60 backdrop-blur-[1px] lg:hidden"
+		class="fixed inset-0 z-40 bg-slate-950/60 backdrop-blur-[1px] xl:hidden"
 		onclick={onCloseMobile}
 	></button>
 {/if}
 
 <aside
-	class="fixed inset-y-0 left-0 z-50 flex h-full w-[236px] shrink-0 flex-col bg-[#1a2538] text-slate-300 transition-transform duration-200 ease-out lg:static lg:translate-x-0 {mobileOpen
+	class="fixed inset-y-0 left-0 z-50 flex h-full w-[260px] shrink-0 flex-col border-r border-white/10 bg-[#1a2538] text-slate-200 transition-transform duration-200 ease-out xl:static xl:translate-x-0 {mobileOpen
 		? 'translate-x-0 shadow-2xl'
 		: '-translate-x-full'}"
 >
 	<!-- Brand Header -->
-	<div class="flex items-center justify-between px-4 pt-5 pb-6">
+	<div class="flex items-center justify-between border-b border-white/10 px-4 pt-5 pb-5">
 		<a href={homeHref} class="flex items-center gap-3 focus:outline-none">
 			<div
-				class="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-full bg-white p-1 shadow-sm"
+				class="flex h-11 w-11 shrink-0 items-center justify-center overflow-hidden rounded-2xl bg-white p-1 shadow-lg shadow-blue-950/25 ring-1 ring-white/30"
 			>
 				<img
 					src="/images/logo-edufinance.png"
@@ -79,7 +79,9 @@
 			</div>
 			<div class="min-w-0">
 				<div class="text-[15px] leading-tight font-bold tracking-tight text-white">EduFinance</div>
-				<div class="truncate text-[11px] font-medium text-slate-400">SMKN 4 Bojonegoro</div>
+				<div class="mt-1 truncate text-[10px] font-semibold tracking-[0.12em] text-blue-200/80 uppercase">
+					SMKN 4 Bojonegoro
+				</div>
 			</div>
 		</a>
 
@@ -87,15 +89,18 @@
 			type="button"
 			onclick={onCloseMobile}
 			aria-label="Tutup sidebar"
-			class="rounded-lg p-1.5 text-slate-400 transition-colors hover:bg-white/10 hover:text-white lg:hidden"
+			class="rounded-lg p-1.5 text-blue-100/70 transition-colors hover:bg-white/10 hover:text-white xl:hidden"
 		>
 			<X class="h-4 w-4" />
 		</button>
 	</div>
 
 	<!-- Navigation Links -->
-	<nav aria-label="Menu utama" class="flex-1 overflow-y-auto px-3 pb-4">
-		<ul class="space-y-1">
+	<nav aria-label="Menu utama" class="flex-1 overflow-y-auto px-3 py-5">
+		<p class="mb-3 px-3.5 text-[10px] font-bold tracking-[0.18em] text-blue-200/60 uppercase">
+			Menu utama
+		</p>
+		<ul class="space-y-1.5">
 			{#each navItems as item (item.href)}
 				{@const Icon = iconMap[item.icon]}
 				{@const active = isActive(item.href)}
@@ -104,15 +109,15 @@
 					<a
 						href={item.href}
 						onclick={onCloseMobile}
-						class="group flex items-center justify-between gap-2.5 rounded-xl px-3.5 py-2.5 text-[13px] font-medium transition-colors {active
-							? 'bg-[#1d63eb] text-white shadow-sm shadow-blue-950/30'
-							: 'text-slate-300 hover:bg-white/[0.07] hover:text-white'}"
+						class="group flex items-center justify-between gap-2.5 rounded-xl border px-3.5 py-3 text-[13px] font-medium transition-all {active
+							? 'border-white/15 bg-gradient-to-r from-[#3478f6] to-[#215ed0] text-white shadow-lg shadow-blue-950/25'
+							: 'border-transparent text-blue-50/75 hover:border-white/10 hover:bg-white/[0.07] hover:text-white'}"
 					>
 						<span class="flex min-w-0 items-center gap-3">
 							<Icon
 								class="h-[18px] w-[18px] shrink-0 {active
 									? 'text-white'
-									: 'text-slate-400 group-hover:text-slate-200'}"
+									: 'text-blue-100/55 group-hover:text-blue-50'}"
 							/>
 							<span class="leading-snug">{item.label}</span>
 						</span>
@@ -131,10 +136,10 @@
 
 		{#if user.role === 'siswa'}
 			<div
-				class="mt-5 rounded-xl border border-white/10 bg-white/[0.04] p-3.5 text-[11.5px] leading-relaxed text-slate-400"
+			class="mt-6 rounded-xl border border-white/10 bg-white/[0.06] p-3.5 text-[11.5px] leading-relaxed text-blue-100/65"
 			>
-				<div class="flex items-center gap-1.5 font-semibold text-slate-200">
-					<Lock class="h-3.5 w-3.5 text-slate-300" />
+				<div class="flex items-center gap-1.5 font-semibold text-white">
+					<Lock class="h-3.5 w-3.5 text-blue-200" />
 					<span>Akses Pribadi</span>
 				</div>
 				<p class="mt-1.5">
@@ -143,10 +148,10 @@
 			</div>
 		{:else if user.role === 'kepala_sekolah'}
 			<div
-				class="mt-5 rounded-xl border border-white/10 bg-white/[0.04] p-3.5 text-[11.5px] leading-relaxed text-slate-400"
+			class="mt-6 rounded-xl border border-white/10 bg-white/[0.06] p-3.5 text-[11.5px] leading-relaxed text-blue-100/65"
 			>
-				<div class="flex items-center gap-1.5 font-semibold text-slate-200">
-					<ShieldCheck class="h-3.5 w-3.5 text-slate-300" />
+				<div class="flex items-center gap-1.5 font-semibold text-white">
+					<ShieldCheck class="h-3.5 w-3.5 text-blue-200" />
 					<span>Otoritas Pengesahan</span>
 				</div>
 				<p class="mt-1.5">
@@ -157,36 +162,18 @@
 	</nav>
 
 	<!-- Sidebar Footer -->
-	<div class="mt-auto border-t border-white/10 px-3 pt-3 pb-4">
-		<!-- Connection & RBAC Status -->
-		<div
-			class="mb-3 flex items-center gap-2 rounded-lg border border-white/10 bg-white/[0.05] px-3 py-2 text-[11px] font-medium text-slate-300"
-		>
-			<span class="relative flex h-2 w-2 shrink-0">
-				<span
-					class="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-60"
-				></span>
-				<span class="relative inline-flex h-2 w-2 rounded-full bg-emerald-400"></span>
-			</span>
-			{#if user.role === 'siswa'}
-				<span class="truncate">NIS {user.nis ?? '241104'} &bull; Aktif</span>
-			{:else if user.role === 'kepala_sekolah'}
-				<span class="truncate">Audit Log Aktif &bull; RBAC</span>
-			{:else}
-				<span class="truncate">MySQL Terhubung &bull; RBAC</span>
-			{/if}
-		</div>
+	<div class="mt-auto border-t border-white/10 bg-slate-950/10 px-3 pt-3 pb-4">
 
 		<!-- User Profile -->
 		<button
 			type="button"
 			aria-expanded={profileOpen}
-			aria-label="Buka profil pengguna"
+			aria-label={profileOpen ? 'Tutup profil pengguna' : 'Buka profil pengguna'}
 			onclick={() => (profileOpen = !profileOpen)}
-			class="flex w-full items-center gap-2.5 rounded-lg px-1 py-1 text-left transition-colors hover:bg-white/[0.06] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-300"
+			class="flex w-full items-center gap-2.5 rounded-xl border border-white/10 bg-white/[0.06] px-2 py-2 text-left transition-colors hover:bg-white/[0.1] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-300"
 		>
 			<div
-				class="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#1d63eb] text-xs font-bold text-white shadow-sm"
+				class="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-sky-300 to-blue-500 text-xs font-bold text-[#102b4d] shadow-sm ring-2 ring-white/15"
 			>
 				{user.initials}
 			</div>

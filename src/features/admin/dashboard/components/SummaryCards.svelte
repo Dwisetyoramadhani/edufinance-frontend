@@ -16,9 +16,9 @@
 	let clampedPercentage = $derived(Math.min(100, Math.max(0, budgetRealization.percentage)));
 </script>
 
-<section class="grid grid-cols-1 gap-5 lg:grid-cols-12">
+<section class="grid grid-cols-1 gap-4 2xl:grid-cols-12 2xl:gap-5">
 	<div
-		class="relative overflow-hidden rounded-2xl bg-gradient-to-br from-[#0f56d9] via-[#0b4cd1] to-[#083fb3] p-6 text-white shadow-sm shadow-blue-900/15 lg:col-span-7"
+		class="relative overflow-hidden rounded-2xl bg-gradient-to-br from-[#0f56d9] via-[#0b4cd1] to-[#083fb3] p-5 text-white shadow-sm shadow-blue-900/15 sm:p-6 2xl:col-span-7"
 	>
 		<div
 			class="pointer-events-none absolute -top-16 -right-16 h-48 w-48 rounded-full bg-white/[0.06] blur-2xl"
@@ -66,7 +66,7 @@
 	</div>
 
 	<div
-		class="flex flex-col justify-between rounded-2xl border border-slate-200/90 bg-white p-6 shadow-xs lg:col-span-5"
+		class="flex flex-col justify-between rounded-2xl border border-slate-200/90 bg-white p-5 shadow-xs sm:p-6 2xl:col-span-5"
 	>
 		<div>
 			<div class="flex items-start justify-between gap-4">
