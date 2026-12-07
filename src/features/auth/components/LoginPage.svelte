@@ -52,7 +52,13 @@
 
 			<!-- Footer Help Text -->
 			<p class="mt-7 text-center text-xs text-slate-400">
-				Kendala login? Hubungi Admin TU.
+				Kendala login?
+				<a
+					href="mailto:tu@smkn4bojonegoro.sch.id?subject=Kendala%20Login%20EduFinance"
+					class="cursor-pointer font-medium text-slate-500 transition-colors hover:text-[#1456d6] hover:underline"
+				>
+					Hubungi Admin TU.
+				</a>
 			</p>
 		</div>
 	</section>
