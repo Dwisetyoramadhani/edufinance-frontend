@@ -38,6 +38,13 @@ export const actions: Actions = {
 			secure: process.env.NODE_ENV === 'production',
 			maxAge: Math.min(result.expires_in, session.expiresAt - Math.floor(Date.now() / 1000))
 		});
+		cookies.set('edufinance_username', identifier, {
+			path: '/',
+			httpOnly: true,
+			sameSite: 'lax',
+			secure: process.env.NODE_ENV === 'production',
+			maxAge: Math.min(result.expires_in, session.expiresAt - Math.floor(Date.now() / 1000))
+		});
 
 		redirect(303, getDefaultDashboardRoute(session.role));
 	}

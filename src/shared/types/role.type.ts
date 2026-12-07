@@ -13,7 +13,7 @@ export interface AuthUser {
 
 export const ROLE_LABELS: Record<UserRole, string> = {
 	kepala_sekolah: 'Kepala Sekolah',
-	admin: 'Admin (Bendahara)',
+	admin: 'Admin',
 	siswa: 'Siswa'
 };
 

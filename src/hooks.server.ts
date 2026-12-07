@@ -16,18 +16,21 @@ export async function handle({
 		: null;
 	if (event.locals.accessToken && !session) {
 		event.cookies.delete('edufinance_access_token', { path: '/' });
+		event.cookies.delete('edufinance_username', { path: '/' });
 		event.locals.accessToken = undefined;
 	}
+	const username = session ? event.cookies.get('edufinance_username') || session.role : undefined;
 	event.locals.user = session
 		? {
 				id: session.id,
-				username: session.role,
-				fullName: {
-					admin: 'Admin EduFinance',
-					kepala_sekolah: 'Kepala Sekolah',
-					siswa: 'Siswa EduFinance'
-				}[session.role],
-				initials: { admin: 'AD', kepala_sekolah: 'KS', siswa: 'SW' }[session.role],
+				username: username!,
+				fullName: username!,
+				initials: username!
+					.split(/[._\s-]+/)
+					.filter(Boolean)
+					.slice(0, 2)
+					.map((part) => part[0].toUpperCase())
+					.join(''),
 				role: session.role
 			}
 		: null;
