@@ -2,6 +2,7 @@
 	import { X, Printer, CheckCircle2 } from 'lucide-svelte';
 	import StatusBadge from '$shared/components/ui/StatusBadge.svelte';
 	import { formatCurrency } from '$shared/utils/format-currency';
+	import { formatPaymentMethod } from '$shared/utils/payment-helpers';
 	import type { ReceiptData } from '$shared/types/bill.type';
 
 	interface Props {
@@ -79,6 +80,14 @@
 						<dt class="text-slate-500">Tanggal Bayar</dt>
 						<dd class="font-medium text-slate-800">{receipt.paymentDate}</dd>
 					</div>
+					{#if receipt.paymentMethod}
+						<div class="flex justify-between gap-2">
+							<dt class="text-slate-500">Metode Bayar</dt>
+							<dd class="font-medium text-slate-800">
+								{formatPaymentMethod(receipt.paymentMethod)}
+							</dd>
+						</div>
+					{/if}
 					<div class="flex justify-between gap-2">
 						<dt class="text-slate-500">Petugas</dt>
 						<dd class="font-medium text-slate-800">{receipt.cashierName}</dd>

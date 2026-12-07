@@ -7,16 +7,19 @@
 	interface Props {
 		proposal: ApprovalProposal | null;
 		availableCashBalance: number;
-		onDecide: (id: number, decision: 'approved' | 'rejected', note: string) => void;
+		onDecide: (id: number, decision: 'approved' | 'rejected', note: string) => Promise<void>;
 	}
 
 	let { proposal, availableCashBalance, onDecide }: Props = $props();
 
 	let decisionNote = $state('');
+	let isSubmitting = $state(false);
+	let errorMsg = $state<string | null>(null);
 
 	$effect(() => {
 		if (proposal) {
 			decisionNote = '';
+			errorMsg = null;
 		}
 	});
 
@@ -32,6 +35,19 @@
 		approved: { label: 'Disetujui', variant: 'success' },
 		rejected: { label: 'Ditolak / Revisi', variant: 'danger' }
 	};
+
+	async function submitDecision(decision: 'approved' | 'rejected') {
+		if (!proposal || isSubmitting) return;
+		isSubmitting = true;
+		errorMsg = null;
+		try {
+			await onDecide(proposal.id, decision, decisionNote);
+		} catch (error) {
+			errorMsg = error instanceof Error ? error.message : 'Gagal menyimpan keputusan anggaran.';
+		} finally {
+			isSubmitting = false;
+		}
+	}
 </script>
 
 <div class="flex flex-col rounded-2xl border border-slate-200/90 bg-white p-6 shadow-xs">
@@ -130,23 +146,31 @@
 					({isCashSufficient ? 'mencukupi' : 'tidak mencukupi'}).
 				</p>
 
+				{#if errorMsg}
+					<p class="mt-2.5 rounded-xl bg-rose-50 px-3 py-2 text-xs font-medium text-rose-700">
+						{errorMsg}
+					</p>
+				{/if}
+
 				<div class="mt-3.5 flex flex-wrap items-center gap-3">
 					<button
 						type="button"
-						onclick={() => onDecide(proposal.id, 'rejected', decisionNote)}
-						class="inline-flex items-center justify-center gap-1.5 rounded-xl bg-rose-100/90 px-4 py-2.5 text-[13px] font-semibold text-rose-700 transition-colors hover:bg-rose-200/80"
+						disabled={isSubmitting}
+						onclick={() => void submitDecision('rejected')}
+						class="inline-flex items-center justify-center gap-1.5 rounded-xl bg-rose-100/90 px-4 py-2.5 text-[13px] font-semibold text-rose-700 transition-colors hover:bg-rose-200/80 disabled:opacity-50"
 					>
 						<X class="h-4 w-4 shrink-0" />
-						<span>Tolak / Revisi</span>
+						<span>{isSubmitting ? 'Memproses…' : 'Tolak / Revisi'}</span>
 					</button>
 
 					<button
 						type="button"
-						onclick={() => onDecide(proposal.id, 'approved', decisionNote)}
-						class="inline-flex items-center justify-center gap-2 rounded-xl bg-[#1456d6] px-5 py-2.5 text-[13px] font-semibold text-white shadow-xs transition-colors hover:bg-[#0f46b3]"
+						disabled={isSubmitting}
+						onclick={() => void submitDecision('approved')}
+						class="inline-flex items-center justify-center gap-2 rounded-xl bg-[#1456d6] px-5 py-2.5 text-[13px] font-semibold text-white shadow-xs transition-colors hover:bg-[#0f46b3] disabled:opacity-50"
 					>
 						<CheckCircle2 class="h-4 w-4 shrink-0" />
-						<span>Setujui Anggaran</span>
+						<span>{isSubmitting ? 'Memproses…' : 'Setujui Anggaran'}</span>
 					</button>
 				</div>
 			</div>

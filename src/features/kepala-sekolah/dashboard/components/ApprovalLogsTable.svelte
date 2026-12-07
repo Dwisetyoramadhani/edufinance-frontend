@@ -35,34 +35,42 @@
 				</tr>
 			</thead>
 			<tbody class="divide-y divide-slate-100 bg-white text-[13px]">
-				{#each logs as log (log.id)}
-					<tr class="transition-colors hover:bg-slate-50/70">
-						<td class="px-5 py-4 text-xs font-medium whitespace-nowrap text-slate-500">
-							{log.dateLabel}
-						</td>
-						<td class="px-4 py-4 font-bold text-slate-900">
-							{log.activityName}
-						</td>
-						<td class="px-4 py-4 text-xs font-medium text-slate-600">
-							{log.proposerName}
-						</td>
-						<td
-							class="px-4 py-4 text-right font-semibold whitespace-nowrap text-slate-800 tabular-nums"
-						>
-							{formatCurrency(log.approvedBudget)}
-						</td>
-						<td
-							class="px-4 py-4 text-right font-bold whitespace-nowrap text-[#1456d6] tabular-nums"
-						>
-							{formatCurrency(log.realizedAmount)} ({log.realizedPercentage}%)
-						</td>
-						<td class="px-5 py-4 text-right whitespace-nowrap">
-							<StatusBadge variant={log.status === 'approved' ? 'success' : 'danger'}>
-								{log.statusLabel}
-							</StatusBadge>
+				{#if logs.length === 0}
+					<tr>
+						<td colspan="6" class="px-5 py-8 text-center text-xs text-slate-500">
+							Belum ada riwayat pengesahan anggaran.
 						</td>
 					</tr>
-				{/each}
+				{:else}
+					{#each logs as log (log.id)}
+						<tr class="transition-colors hover:bg-slate-50/70">
+							<td class="px-5 py-4 text-xs font-medium whitespace-nowrap text-slate-500">
+								{log.dateLabel}
+							</td>
+							<td class="px-4 py-4 font-bold text-slate-900">
+								{log.activityName}
+							</td>
+							<td class="px-4 py-4 text-xs font-medium text-slate-600">
+								{log.proposerName}
+							</td>
+							<td
+								class="px-4 py-4 text-right font-semibold whitespace-nowrap text-slate-800 tabular-nums"
+							>
+								{formatCurrency(log.approvedBudget)}
+							</td>
+							<td
+								class="px-4 py-4 text-right font-bold whitespace-nowrap text-[#1456d6] tabular-nums"
+							>
+								{formatCurrency(log.realizedAmount)} ({log.realizedPercentage}%)
+							</td>
+							<td class="px-5 py-4 text-right whitespace-nowrap">
+								<StatusBadge variant={log.status === 'approved' ? 'success' : 'danger'}>
+									{log.statusLabel}
+								</StatusBadge>
+							</td>
+						</tr>
+					{/each}
+				{/if}
 			</tbody>
 		</table>
 	</div>

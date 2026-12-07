@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { resolve } from '$app/paths';
 	import { Eye, UserCheck } from 'lucide-svelte';
 	import { formatCurrency } from '$shared/utils/format-currency';
 	import type {
@@ -114,7 +115,7 @@
 
 		<div class="mt-6 flex flex-wrap items-center gap-2.5">
 			<a
-				href="/kepala-sekolah/budgets"
+				href={resolve('/(app)/kepala-sekolah/budgets')}
 				class="inline-flex flex-1 items-center justify-center gap-2 rounded-xl bg-[#1456d6] px-4 py-2.5 text-[13px] font-semibold text-white shadow-xs transition-colors hover:bg-[#0f46b3]"
 			>
 				<UserCheck class="h-4 w-4 shrink-0" />
@@ -122,7 +123,7 @@
 			</a>
 
 			<a
-				href="/kepala-sekolah/reports"
+				href={resolve('/(app)/kepala-sekolah/reports')}
 				class="inline-flex flex-1 items-center justify-center rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-[13px] font-semibold text-[#1456d6] transition-colors hover:border-blue-200 hover:bg-blue-50/60"
 			>
 				Cetak Laporan

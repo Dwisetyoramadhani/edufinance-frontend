@@ -1,4 +1,4 @@
-import type { CashFlowChartPoint } from '$shared/components/ui/CashFlowChart.svelte';
+import type { CashFlowChartPoint } from '$shared/types/transaction.type';
 
 export interface KepsekDashboardSummary {
 	totalBalance: number;

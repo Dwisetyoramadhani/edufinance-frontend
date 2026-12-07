@@ -5,7 +5,7 @@
 
 	let { data }: PageProps = $props();
 
-	let billId = $derived(Number(page.params.billId) || 2);
+	let billId = $derived(Number(page.params.billId) || 0);
 </script>
 
 <svelte:head>

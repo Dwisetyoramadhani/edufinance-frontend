@@ -80,17 +80,30 @@
 							</td>
 
 							<td class="px-4 py-4 text-[13px] font-medium text-slate-700">
-								{bill.billType}
+								<div>{bill.billType}</div>
+								{#if bill.period}
+									<div class="mt-0.5 text-[11px] text-slate-400">Periode {bill.period}</div>
+								{/if}
 							</td>
 
 							<td
 								class="px-4 py-4 text-right text-[13px] font-semibold whitespace-nowrap text-slate-800 tabular-nums"
 							>
-								{formatCurrency(bill.amount)}
+								<div>{formatCurrency(bill.amount)}</div>
+								{#if (bill.pendingAmount ?? 0) > 0}
+									<div class="mt-0.5 text-[11px] font-medium text-amber-700">
+										Pending: {formatCurrency(bill.pendingAmount ?? 0)}
+									</div>
+								{/if}
 							</td>
 
 							<td class="px-4 py-4 whitespace-nowrap">
-								<StatusBadge variant={cfg.variant}>{cfg.label}</StatusBadge>
+								<div class="flex flex-wrap items-center gap-1.5">
+									<StatusBadge variant={cfg.variant}>{cfg.label}</StatusBadge>
+									{#if bill.hasPendingPayment || (bill.pendingAmount ?? 0) > 0}
+										<StatusBadge variant="warning">Pending Verifikasi</StatusBadge>
+									{/if}
+								</div>
 							</td>
 
 							<td

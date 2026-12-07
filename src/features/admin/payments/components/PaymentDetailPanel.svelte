@@ -1,9 +1,10 @@
 <script lang="ts">
-	import { CheckCircle2, FileText } from 'lucide-svelte';
+	import { CheckCircle2, Clock, Eye, FileText } from 'lucide-svelte';
 	import StatusBadge from '$shared/components/ui/StatusBadge.svelte';
 	import { formatCurrency } from '$shared/utils/format-currency';
 	import { formatFullDate } from '$shared/utils/format-date';
 	import { getCurrentDateInput } from '$shared/utils/period-options';
+	import { formatPaymentMethod, getPaymentStatusConfig } from '$shared/utils/payment-helpers';
 	import type { BillPaymentHistoryItem, BillStatus, StudentBill } from '$shared/types/bill.type';
 
 	interface Props {
@@ -12,6 +13,8 @@
 		loadingDetail?: boolean;
 		onSubmitPayment: (billId: number, amount: number, paymentDate: string) => Promise<void>;
 		onOpenReceipt: (bill: StudentBill) => void;
+		onPreviewProof?: (entry: BillPaymentHistoryItem) => void;
+		onOpenVerificationQueue?: () => void;
 	}
 
 	let {
@@ -19,7 +22,9 @@
 		paymentHistory = [],
 		loadingDetail = false,
 		onSubmitPayment,
-		onOpenReceipt
+		onOpenReceipt,
+		onPreviewProof,
+		onOpenVerificationQueue
 	}: Props = $props();
 
 	let paymentInput = $state('');
@@ -28,13 +33,20 @@
 	let isSubmitting = $state(false);
 
 	let remainingAmount = $derived(bill ? Math.max(0, bill.amount - bill.paidAmount) : 0);
+	let pendingAmount = $derived(bill ? Math.max(0, bill.pendingAmount ?? 0) : 0);
+	let unreservedRemaining = $derived(Math.max(0, remainingAmount - pendingAmount));
+	let latestVerifiedPayment = $derived(
+		paymentHistory.find((entry) => !entry.status || entry.status === 'verified') ?? null
+	);
 	let latestPaymentDate = $derived(
-		paymentHistory[0]?.paymentDate ? formatFullDate(paymentHistory[0].paymentDate) : bill?.lastPaymentDate
+		latestVerifiedPayment?.paymentDate
+			? formatFullDate(latestVerifiedPayment.paymentDate)
+			: bill?.lastPaymentDate
 	);
 
 	$effect(() => {
 		if (bill) {
-			const rem = Math.max(0, bill.amount - bill.paidAmount);
+			const rem = Math.max(0, bill.amount - bill.paidAmount - (bill.pendingAmount ?? 0));
 			paymentInput = rem > 0 ? String(rem) : '';
 			validationError = '';
 		}
@@ -63,8 +75,8 @@
 			validationError = 'Nominal pembayaran tidak boleh nol atau negatif.';
 			return;
 		}
-		if (numeric > remainingAmount) {
-			validationError = `Nominal melebihi sisa tagihan (${formatCurrency(remainingAmount)}).`;
+		if (numeric > unreservedRemaining) {
+			validationError = `Nominal melebihi sisa yang belum direservasi (${formatCurrency(unreservedRemaining)}).`;
 			return;
 		}
 		validationError = '';
@@ -72,15 +84,15 @@
 
 	async function handleSubmit(e: SubmitEvent) {
 		e.preventDefault();
-		if (!bill || remainingAmount <= 0 || isSubmitting) return;
+		if (!bill || unreservedRemaining <= 0 || isSubmitting) return;
 
 		const numeric = Number(paymentInput);
 		if (Number.isNaN(numeric) || numeric <= 0) {
 			validationError = 'Nominal pembayaran harus lebih besar dari Rp 0.';
 			return;
 		}
-		if (numeric > remainingAmount) {
-			validationError = `Nominal melebihi sisa tagihan (${formatCurrency(remainingAmount)}).`;
+		if (numeric > unreservedRemaining) {
+			validationError = `Nominal melebihi sisa yang belum direservasi (${formatCurrency(unreservedRemaining)}).`;
 			return;
 		}
 		if (!paymentDate) {
@@ -124,7 +136,9 @@
 
 		<div class="mt-5 rounded-xl border border-slate-200/70 bg-slate-50/90 p-4">
 			<div class="flex items-center justify-between gap-2 text-xs">
-				<span class="text-slate-600">Total Tagihan {bill.billType}</span>
+				<span class="text-slate-600">
+					Total Tagihan {bill.billType}{bill.period ? ` (${bill.period})` : ''}
+				</span>
 				<span class="font-semibold text-slate-900 tabular-nums">{formatCurrency(bill.amount)}</span>
 			</div>
 
@@ -136,6 +150,15 @@
 					{formatCurrency(bill.paidAmount)}
 				</span>
 			</div>
+
+			{#if pendingAmount > 0}
+				<div class="mt-2 flex items-center justify-between gap-2 text-xs">
+					<span class="text-amber-700">Menunggu Verifikasi Siswa</span>
+					<span class="font-semibold text-amber-700 tabular-nums">
+						{formatCurrency(pendingAmount)}
+					</span>
+				</div>
+			{/if}
 
 			<div class="my-3 border-t border-slate-200/80"></div>
 
@@ -151,17 +174,41 @@
 			</div>
 		</div>
 
-		{#if remainingAmount > 0}
+		{#if remainingAmount > 0 && unreservedRemaining <= 0}
+			<div class="mt-5 space-y-3">
+				<div class="rounded-xl border border-amber-200 bg-amber-50/80 p-3.5 text-xs text-amber-900">
+					<div class="flex items-center gap-1.5 font-bold">
+						<Clock class="h-4 w-4 text-amber-700" />
+						<span>Seluruh Sisa Menunggu Verifikasi</span>
+					</div>
+					<p class="mt-1 leading-relaxed text-amber-800">
+						Siswa telah mengirimkan bukti pembayaran sebesar
+						<strong class="tabular-nums">{formatCurrency(pendingAmount)}</strong>. Verifikasi
+						pengajuan tersebut melalui Antrean Verifikasi sebelum mencatat pembayaran tunai.
+					</p>
+				</div>
+
+				{#if onOpenVerificationQueue}
+					<button
+						type="button"
+						onclick={onOpenVerificationQueue}
+						class="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-amber-600 px-4 py-2.5 text-[13px] font-semibold text-white shadow-xs transition-colors hover:bg-amber-700"
+					>
+						<span>Buka Antrean Verifikasi</span>
+					</button>
+				{/if}
+			</div>
+		{:else if unreservedRemaining > 0}
 			<form onsubmit={handleSubmit} class="mt-5 space-y-4">
 				<div>
 					<label for="payment-amount" class="block text-xs font-bold text-slate-800">
-						Nominal Pembayaran (Rp)
+						Catat Pembayaran Tunai (Rp)
 					</label>
 					<input
 						id="payment-amount"
 						type="number"
 						min="1"
-						max={remainingAmount}
+						max={unreservedRemaining}
 						step="1"
 						value={paymentInput}
 						oninput={(e) => handleAmountInput(e.currentTarget.value)}
@@ -172,7 +219,8 @@
 						<p class="mt-1.5 text-[11.5px] font-medium text-rose-600">{validationError}</p>
 					{:else}
 						<p class="mt-1.5 text-[11.5px] leading-relaxed text-slate-500">
-							Validasi otomatis menolak nilai negatif atau melebihi sisa tagihan.
+							Maksimal {formatCurrency(unreservedRemaining)} (validasi otomatis menolak nilai negatif
+							atau melebihi sisa tagihan).
 						</p>
 					{/if}
 				</div>
@@ -200,7 +248,9 @@
 			</form>
 		{:else}
 			<div class="mt-5 space-y-3">
-				<div class="rounded-xl border border-emerald-200 bg-emerald-50/70 p-3.5 text-xs text-emerald-800">
+				<div
+					class="rounded-xl border border-emerald-200 bg-emerald-50/70 p-3.5 text-xs text-emerald-800"
+				>
 					Tagihan ini sudah <strong>Lunas</strong> sepenuhnya. Kuitansi pembayaran siap diunduh atau
 					dicetak.
 				</div>
@@ -221,18 +271,63 @@
 		{:else if paymentHistory.length > 0}
 			<div class="mt-5 border-t border-slate-200/80 pt-4">
 				<h3 class="text-xs font-bold text-slate-700">Riwayat Pembayaran Tagihan Ini</h3>
-				<ul class="mt-2 space-y-2">
+				<ul class="mt-2.5 space-y-2.5">
 					{#each paymentHistory as entry (entry.paymentId)}
-						<li class="flex items-center justify-between rounded-lg bg-slate-50 px-3 py-2 text-xs">
-							<div>
-								<p class="font-medium text-slate-800">{formatFullDate(entry.paymentDate)}</p>
-								{#if entry.note}
-									<p class="text-[11px] text-slate-500">{entry.note}</p>
-								{/if}
+						{@const entryStatus = getPaymentStatusConfig(entry.status ?? 'verified')}
+						<li class="rounded-xl border border-slate-200/80 bg-slate-50/80 p-3 text-xs">
+							<div class="flex items-start justify-between gap-2">
+								<div class="min-w-0 space-y-1">
+									<div class="flex flex-wrap items-center gap-1.5">
+										<StatusBadge variant={entryStatus.variant}>{entryStatus.label}</StatusBadge>
+										<span
+											class="rounded bg-white px-1.5 py-0.5 text-[10.5px] font-semibold text-slate-700 ring-1 ring-slate-200"
+										>
+											{formatPaymentMethod(entry.paymentMethod)}
+										</span>
+									</div>
+
+									<p class="font-medium text-slate-800">{formatFullDate(entry.paymentDate)}</p>
+
+									{#if entry.receiptCode}
+										<p class="text-[11px] font-semibold text-[#1456d6] tabular-nums">
+											{entry.receiptCode}
+										</p>
+									{/if}
+
+									{#if entry.note}
+										<p class="text-[11px] text-slate-500">{entry.note}</p>
+									{/if}
+
+									{#if entry.verifiedByName}
+										<p class="text-[10.5px] text-slate-400">
+											Verifikator: {entry.verifiedByName}
+										</p>
+									{/if}
+								</div>
+
+								<div class="flex shrink-0 flex-col items-end gap-1.5">
+									<span
+										class="font-bold tabular-nums {entry.status === 'rejected'
+											? 'text-rose-600 line-through'
+											: entry.status === 'pending'
+												? 'text-amber-700'
+												: 'text-emerald-700'}"
+									>
+										{formatCurrency(entry.amount)}
+									</span>
+
+									{#if (entry.hasProof || entry.proofUrl) && onPreviewProof}
+										<button
+											type="button"
+											onclick={() => onPreviewProof(entry)}
+											class="inline-flex items-center gap-1 rounded-lg border border-blue-200 bg-white px-2 py-1 text-[11px] font-semibold text-[#1456d6] transition-colors hover:bg-blue-50"
+										>
+											<Eye class="h-3 w-3" />
+											<span>Lihat Bukti</span>
+										</button>
+									{/if}
+								</div>
 							</div>
-							<span class="font-bold text-emerald-700 tabular-nums">
-								{formatCurrency(entry.amount)}
-							</span>
 						</li>
 					{/each}
 				</ul>

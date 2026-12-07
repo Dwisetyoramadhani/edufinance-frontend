@@ -62,3 +62,15 @@ export function apiSend<T>(
 		...(data === undefined ? {} : { body: JSON.stringify(data) })
 	});
 }
+
+export function apiUpload<T>(
+	endpoint: string,
+	formData: FormData,
+	options: Omit<RequestOptions, 'method' | 'body'> = {}
+) {
+	return apiClient<T>(endpoint, {
+		...options,
+		method: 'POST',
+		body: formData
+	});
+}
