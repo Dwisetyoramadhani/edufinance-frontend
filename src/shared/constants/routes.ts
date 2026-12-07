@@ -17,10 +17,8 @@ export const ROUTE_TITLES: Record<string, string> = {
 	'/admin/budgets': 'Manajemen Anggaran Kegiatan',
 	'/admin/reports': 'Pusat Laporan & Cetak PDF',
 	'/kepala-sekolah/dashboard': 'Dashboard Eksekutif Kepala Sekolah',
-	'/kepala-sekolah/cash': 'Buku Kas Sekolah',
+	'/kepala-sekolah/reports': 'Laporan Keuangan & Cetak PDF',
 	'/kepala-sekolah/budgets': 'Persetujuan Ajuan Anggaran',
-	'/kepala-sekolah/reports': 'Pusat Laporan & Cetak PDF',
-	'/siswa/dashboard': 'Portal Keuangan Siswa',
 	'/siswa/bills': 'Portal Keuangan Siswa',
 	'/siswa/history': 'Riwayat Pembayaran & Kuitansi'
 };
