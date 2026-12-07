@@ -3,6 +3,7 @@ import type { UserRole } from '$shared/types/role.type';
 export type NavIconName =
 	| 'dashboard'
 	| 'payments'
+	| 'users'
 	| 'cash'
 	| 'budgets'
 	| 'reports'
@@ -19,6 +20,7 @@ export const ROLE_NAV_ITEMS: Record<UserRole, NavItem[]> = {
 	admin: [
 		{ label: 'Dashboard', href: '/admin/dashboard', icon: 'dashboard' },
 		{ label: 'Pembayaran Siswa', href: '/admin/payments', icon: 'payments' },
+		{ label: 'Kelola Akun', href: '/admin/master/users', icon: 'users' },
 		{ label: 'Kas Sekolah', href: '/admin/cash', icon: 'cash' },
 		{
 			label: 'Manajemen Anggaran',

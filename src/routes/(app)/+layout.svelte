@@ -15,6 +15,11 @@
 		const matchedKey = Object.keys(ROUTE_TITLES).find((key) => pathname.startsWith(`${key}/`));
 		return matchedKey ? ROUTE_TITLES[matchedKey] : 'Dashboard Keuangan';
 	});
+	let academicPeriod = $derived(
+		page.url.pathname.startsWith('/admin/master/users')
+			? 'TA 2025/2026 • Master Data Pengguna'
+			: data.academicPeriod
+	);
 </script>
 
 <div class="app-shell flex h-[100dvh] min-h-0 overflow-hidden bg-[#f4f6fa] text-slate-900">
@@ -28,7 +33,7 @@
 	<div class="app-content flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
 		<Topbar
 			title={pageTitle}
-			academicPeriod={data.academicPeriod}
+			{academicPeriod}
 			user={data.user}
 			onOpenMobile={() => (mobileSidebarOpen = true)}
 		/>

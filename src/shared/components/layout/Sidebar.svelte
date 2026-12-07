@@ -3,6 +3,7 @@
 	import {
 		LayoutGrid,
 		CreditCard,
+		UserCog,
 		Wallet,
 		ClipboardList,
 		FileText,
@@ -43,6 +44,7 @@
 	const iconMap: Record<NavIconName, typeof LayoutGrid> = {
 		dashboard: LayoutGrid,
 		payments: CreditCard,
+		users: UserCog,
 		cash: Wallet,
 		budgets: ClipboardList,
 		reports: FileText,

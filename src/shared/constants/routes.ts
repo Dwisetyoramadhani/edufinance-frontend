@@ -13,6 +13,7 @@ export function getDefaultDashboardRoute(role: UserRole): string {
 export const ROUTE_TITLES: Record<string, string> = {
 	'/admin/dashboard': 'Dashboard Keuangan',
 	'/admin/payments': 'Pembayaran & Tagihan Siswa',
+	'/admin/master/users': 'Kelola Akun Siswa & Staff',
 	'/admin/cash': 'Buku Kas Sekolah',
 	'/admin/budgets': 'Manajemen Anggaran Kegiatan',
 	'/admin/reports': 'Pusat Laporan & Cetak PDF',
