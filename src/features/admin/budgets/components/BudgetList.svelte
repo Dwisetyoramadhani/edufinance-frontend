@@ -44,9 +44,7 @@
 			>
 				{#if isSelected}
 					<div class="mb-1.5 flex items-center justify-between gap-2">
-						<span class="text-[11px] font-bold text-[#1d63eb]">
-							Dipilih &bull; Simulasi Aktif
-						</span>
+						<span class="text-[11px] font-bold text-[#1d63eb]">Dipilih</span>
 						<StatusBadge variant={cfg.variant}>{cfg.label}</StatusBadge>
 					</div>
 				{/if}

@@ -7,13 +7,17 @@
 		PieChart,
 		FileText
 	} from 'lucide-svelte';
-	import { REPORT_PERIOD_OPTIONS, REPORT_TYPE_CARDS } from '../api/getAdminReports.mock';
+	import { getRecentPeriodOptions } from '$shared/utils/period-options';
+	import { REPORT_TYPE_CARDS } from '../api/getAdminReports.mock';
 	import type { ReportKind, SignatoryOption } from '../types/report-filter.type';
+
+	const periodOptions = getRecentPeriodOptions(12);
 
 	interface Props {
 		selectedReport: ReportKind;
 		selectedPeriod: string;
 		selectedSignatory: SignatoryOption;
+		isLoading: boolean;
 		onSelectReport: (kind: ReportKind) => void;
 		onChangePeriod: (period: string) => void;
 		onChangeSignatory: (signatory: SignatoryOption) => void;
@@ -24,6 +28,7 @@
 		selectedReport,
 		selectedPeriod,
 		selectedSignatory,
+		isLoading,
 		onSelectReport,
 		onChangePeriod,
 		onChangeSignatory,
@@ -47,13 +52,10 @@
 	};
 </script>
 
-<div class="space-y-4">
+<div class="report-controls space-y-4">
 	<!-- 5 Report Type Selector Cards (1 horizontal row) -->
 	<section class="overflow-x-auto pb-1">
-		<div
-			class="grid min-w-[740px] grid-cols-5 gap-3.5 md:min-w-0"
-			style="display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 0.875rem;"
-		>
+		<div class="grid grid-cols-1 gap-3 min-[480px]:grid-cols-2 md:grid-cols-3 2xl:grid-cols-5">
 			{#each REPORT_TYPE_CARDS as card (card.id)}
 				{@const isActive = selectedReport === card.id}
 				{@const Icon = iconMap[card.id]}
@@ -61,7 +63,7 @@
 				<button
 					type="button"
 					onclick={() => onSelectReport(card.id)}
-					class="flex flex-col justify-between rounded-2xl p-4 text-left transition-all {isActive
+					class="flex min-h-28 flex-col justify-between rounded-2xl p-4 text-left transition-all {isActive
 						? 'bg-gradient-to-br from-[#0f56d9] via-[#0b4cd1] to-[#083fb3] text-white shadow-sm shadow-blue-900/15'
 						: 'border border-slate-200/90 bg-white text-slate-900 shadow-xs hover:border-blue-200 hover:bg-blue-50/20'}"
 				>
@@ -93,10 +95,10 @@
 					<select
 						id="report-period"
 						value={selectedPeriod}
-						onchange={(e) => onChangePeriod((e.currentTarget as HTMLSelectElement).value)}
+						onchange={(e) => onChangePeriod(e.currentTarget.value)}
 						class="mt-1.5 block rounded-full border-slate-200 bg-white py-2 pr-9 pl-4 text-[13px] text-slate-800 focus:border-[#1456d6] focus:ring-[#1456d6]"
 					>
-						{#each REPORT_PERIOD_OPTIONS as opt (opt.value)}
+						{#each periodOptions as opt (opt.value)}
 							<option value={opt.value}>{opt.label}</option>
 						{/each}
 					</select>
@@ -109,8 +111,7 @@
 					<select
 						id="report-signatory"
 						value={selectedSignatory}
-						onchange={(e) =>
-							onChangeSignatory((e.currentTarget as HTMLSelectElement).value as SignatoryOption)}
+						onchange={(e) => onChangeSignatory(e.currentTarget.value as SignatoryOption)}
 						class="mt-1.5 block rounded-full border-slate-200 bg-white py-2 pr-9 pl-4 text-[13px] text-slate-800 focus:border-[#1456d6] focus:ring-[#1456d6]"
 					>
 						<option value="both">Kepala Sekolah &amp; Bendahara</option>
@@ -123,10 +124,11 @@
 			<button
 				type="button"
 				onclick={onPrintPdf}
-				class="inline-flex shrink-0 items-center justify-center gap-2 rounded-xl bg-[#1456d6] px-5 py-2.5 text-[13px] font-semibold text-white shadow-xs transition-colors hover:bg-[#0f46b3]"
+				disabled={isLoading}
+				class="inline-flex shrink-0 items-center justify-center gap-2 rounded-xl bg-[#1456d6] px-5 py-2.5 text-[13px] font-semibold text-white shadow-xs transition-colors hover:bg-[#0f46b3] disabled:opacity-50"
 			>
 				<FileText class="h-4 w-4 shrink-0" />
-				<span>Cetak Laporan PDF</span>
+				<span>{isLoading ? 'Memuat data…' : 'Ekspor PDF'}</span>
 			</button>
 		</div>
 	</section>

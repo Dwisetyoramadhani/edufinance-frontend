@@ -1,17 +1,16 @@
 <script lang="ts">
+	import { onMount } from 'svelte';
+	import { SvelteURLSearchParams } from 'svelte/reactivity';
+	import { apiGet, apiSend } from '$shared/lib/api-client';
 	import { Search, CreditCard } from 'lucide-svelte';
 	import { formatCurrency } from '$shared/utils/format-currency';
 	import { formatFullDate } from '$shared/utils/format-date';
+	import { getCurrentPeriod, getRecentPeriodOptions } from '$shared/utils/period-options';
 	import ReceiptPreview from '$shared/components/ui/ReceiptPreview.svelte';
-	import type { ReceiptData, StudentBill } from '$shared/types/bill.type';
+	import type { BillPaymentHistoryItem, ReceiptData, StudentBill } from '$shared/types/bill.type';
 	import BillTable from './BillTable.svelte';
 	import PaymentDetailPanel from './PaymentDetailPanel.svelte';
 	import MassBillModal from './MassBillModal.svelte';
-	import {
-		PAYMENT_PERIOD_OPTIONS,
-		PAYMENT_SUMMARY_MOCK,
-		STUDENT_BILLS_MOCK
-	} from '../services/payment.mock';
 
 	interface Props {
 		cashierName: string;
@@ -19,37 +18,189 @@
 
 	let { cashierName }: Props = $props();
 
-	let bills = $state<StudentBill[]>(structuredClone(STUDENT_BILLS_MOCK));
-	let summary = $state({ ...PAYMENT_SUMMARY_MOCK });
+	const periodOptions = [
+		{ value: 'all', label: 'Semua Periode' },
+		...getRecentPeriodOptions(12)
+	];
+
+	let bills = $state<StudentBill[]>([]);
+	let summary = $state({
+		totalCollected: 0,
+		collectedTransactionsCount: 0,
+		paidStudentsCount: 0,
+		paidStudentsPercentage: 0,
+		installmentStudentsCount: 0,
+		totalArrears: 0,
+		overdueStudentsCount: 0,
+		totalBillsCount: 0
+	});
+	let isLoading = $state(true);
+	let loadError = $state<string | null>(null);
 
 	let searchQuery = $state('');
-	let selectedPeriod = $state<string>('Mei 2026');
+	let selectedPeriod = $state<string>('all');
 	let selectedStatus = $state<'all' | 'paid' | 'installment' | 'overdue'>('all');
 	let currentPage = $state(1);
 	const pageSize = 5;
 
-	let selectedBillId = $state<number | null>(2);
+	let selectedBillId = $state<number | null>(null);
+	let selectedBillHistory = $state<BillPaymentHistoryItem[]>([]);
+	let loadingDetail = $state(false);
 	let massBillModalOpen = $state(false);
 	let activeReceipt = $state<ReceiptData | null>(null);
 	let toastMessage = $state<string | null>(null);
+	let searchTimeout: ReturnType<typeof setTimeout> | undefined;
+	let totalBillsCount = $state(0);
+	let knownClasses = $state<string[]>([]);
+	let listRequestId = 0;
+	let detailRequestId = 0;
 
-	let filteredBills = $derived.by(() => {
-		const q = searchQuery.trim().toLowerCase();
-		return bills.filter((b) => {
-			const matchesQuery =
-				!q ||
-				b.nis.toLowerCase().includes(q) ||
-				b.studentName.toLowerCase().includes(q) ||
-				b.studentClass.toLowerCase().includes(q);
-			const matchesPeriod = selectedPeriod === 'Semua Periode' || b.period === selectedPeriod;
-			const matchesStatus = selectedStatus === 'all' || b.status === selectedStatus;
-			return matchesQuery && matchesPeriod && matchesStatus;
-		});
-	});
+	const asNumber = (value: number | string) => Number(value) || 0;
+	const periodLabel = $derived(
+		selectedPeriod === 'all'
+			? new Intl.DateTimeFormat('id-ID', { month: 'long', timeZone: 'UTC' }).format(
+					new Date(`${getCurrentPeriod()}-01T00:00:00Z`)
+				)
+			: new Intl.DateTimeFormat('id-ID', { month: 'long', timeZone: 'UTC' }).format(
+					new Date(`${selectedPeriod}-01T00:00:00Z`)
+				)
+	);
 
-	let paginatedBills = $derived.by(() => {
-		const start = (currentPage - 1) * pageSize;
-		return filteredBills.slice(start, start + pageSize);
+	interface BackendBill {
+		bill_id: number;
+		nisn: string;
+		student_name: string;
+		class_name: string;
+		bill_type: string;
+		amount: number | string;
+		paid_amount: number | string;
+		remaining_amount: number | string;
+		status: string;
+	}
+
+	interface BackendPaymentSummary {
+		collected_amount: number | string;
+		collected_tx_count: number;
+		paid_students_count: number;
+		paid_students_pct: number | string;
+		installment_students_count: number;
+		total_arrears_amount: number | string;
+		overdue_students_count: number;
+	}
+
+	interface BackendBillDetail {
+		bill_id: number;
+		payment_history: Array<{
+			payment_id: number;
+			amount: number | string;
+			payment_date: string;
+			note?: string | null;
+		}>;
+	}
+
+	interface BackendReceipt {
+		receipt_code: string;
+		payment_id: number;
+		bill_id: number;
+		student_name: string;
+		nisn: string;
+		class_name: string;
+		amount: number | string;
+		payment_date: string;
+		bill_type: string;
+	}
+
+	async function loadBillDetail(billId: number | null) {
+		const reqId = ++detailRequestId;
+		if (!billId) {
+			selectedBillHistory = [];
+			loadingDetail = false;
+			return;
+		}
+		loadingDetail = true;
+		try {
+			const detail = await apiGet<BackendBillDetail>(`/api/bills/${billId}`);
+			if (reqId !== detailRequestId) return;
+			selectedBillHistory = detail.payment_history.map((entry) => ({
+				paymentId: entry.payment_id,
+				amount: asNumber(entry.amount),
+				paymentDate: entry.payment_date,
+				note: entry.note
+			}));
+		} catch {
+			if (reqId === detailRequestId) {
+				selectedBillHistory = [];
+			}
+		} finally {
+			if (reqId === detailRequestId) {
+				loadingDetail = false;
+			}
+		}
+	}
+
+	async function loadPayments(page = currentPage) {
+		const reqId = ++listRequestId;
+		currentPage = page;
+		isLoading = true;
+		loadError = null;
+		try {
+			const params = new SvelteURLSearchParams({ page: String(page), per_page: String(pageSize) });
+			if (searchQuery.trim()) params.set('search', searchQuery.trim());
+			if (selectedPeriod !== 'all') params.set('period', selectedPeriod);
+			if (selectedStatus !== 'all') params.set('status', selectedStatus);
+			const summaryPeriod = selectedPeriod === 'all' ? getCurrentPeriod() : selectedPeriod;
+			const [billPage, paymentSummary] = await Promise.all([
+				apiGet<{ items: BackendBill[]; total: number }>(`/api/bills?${params}`),
+				apiGet<BackendPaymentSummary>(`/api/payments/summary?period=${summaryPeriod}`)
+			]);
+			if (reqId !== listRequestId) return;
+
+			bills = billPage.items.map((bill) => ({
+				id: bill.bill_id,
+				nis: bill.nisn,
+				studentName: bill.student_name,
+				studentClass: bill.class_name,
+				billType: bill.bill_type,
+				period: selectedPeriod === 'all' ? '' : selectedPeriod,
+				amount: asNumber(bill.amount),
+				paidAmount: asNumber(bill.paid_amount),
+				dueDate: '',
+				status: bill.status as StudentBill['status']
+			}));
+			knownClasses = [...new Set([...knownClasses, ...bills.map((b) => b.studentClass).filter(Boolean)])].sort();
+			totalBillsCount = billPage.total;
+			summary = {
+				totalCollected: asNumber(paymentSummary.collected_amount),
+				collectedTransactionsCount: paymentSummary.collected_tx_count,
+				paidStudentsCount: paymentSummary.paid_students_count,
+				paidStudentsPercentage: asNumber(paymentSummary.paid_students_pct),
+				installmentStudentsCount: paymentSummary.installment_students_count,
+				totalArrears: asNumber(paymentSummary.total_arrears_amount),
+				overdueStudentsCount: paymentSummary.overdue_students_count,
+				totalBillsCount: billPage.total
+			};
+
+			const nextSelectedId = bills.some((bill) => bill.id === selectedBillId)
+				? selectedBillId
+				: (bills[0]?.id ?? null);
+			selectedBillId = nextSelectedId;
+			void loadBillDetail(nextSelectedId);
+		} catch (error) {
+			if (reqId === listRequestId) {
+				loadError = error instanceof Error ? error.message : 'Gagal mengambil data pembayaran.';
+			}
+		} finally {
+			if (reqId === listRequestId) {
+				isLoading = false;
+			}
+		}
+	}
+
+	onMount(() => {
+		void loadPayments(1);
+		return () => {
+			if (searchTimeout) clearTimeout(searchTimeout);
+		};
 	});
 
 	let selectedBill = $derived(bills.find((b) => b.id === selectedBillId) ?? null);
@@ -61,115 +212,118 @@
 		}, 3500);
 	}
 
+	function handleSearchInput() {
+		if (searchTimeout) clearTimeout(searchTimeout);
+		searchTimeout = setTimeout(() => {
+			void loadPayments(1);
+		}, 300);
+	}
+
 	function handleSelectBill(bill: StudentBill) {
 		selectedBillId = bill.id;
+		void loadBillDetail(bill.id);
 	}
 
 	function handleFocusPayment() {
-		const firstUnpaid = filteredBills.find((b) => b.status !== 'paid') ?? filteredBills[0];
+		const firstUnpaid = bills.find((b) => b.status !== 'paid') ?? bills[0];
 		if (firstUnpaid) {
-			selectedBillId = firstUnpaid.id;
+			handleSelectBill(firstUnpaid);
 			const inputEl = document.getElementById('payment-amount');
 			inputEl?.focus();
 		}
 	}
 
-	function handleOpenReceipt(bill: StudentBill) {
-		activeReceipt = {
-			receiptNumber: `KWT-${bill.nis}-${String(bill.id).padStart(3, '0')}`,
-			studentName: bill.studentName,
-			nis: bill.nis,
-			studentClass: bill.studentClass,
-			billType: bill.billType,
-			paymentDate: bill.lastPaymentDate ?? '12 Mei 2026',
-			paidAmount: bill.paidAmount,
-			remainingAmount: Math.max(0, bill.amount - bill.paidAmount),
-			status: bill.status,
-			cashierName
-		};
+	async function handleOpenReceipt(bill: StudentBill) {
+		try {
+			const receipt = await apiGet<BackendReceipt>(`/api/bills/${bill.id}/receipt`);
+			activeReceipt = {
+				receiptNumber: receipt.receipt_code || `KWT-${receipt.nisn}-${String(receipt.bill_id).padStart(3, '0')}`,
+				studentName: receipt.student_name,
+				nis: receipt.nisn,
+				studentClass: receipt.class_name,
+				billType: receipt.bill_type,
+				paymentDate: formatFullDate(receipt.payment_date),
+				paidAmount: asNumber(receipt.amount),
+				remainingAmount: Math.max(0, bill.amount - bill.paidAmount),
+				status: bill.status,
+				cashierName
+			};
+		} catch (error) {
+			loadError =
+				error instanceof Error
+					? error.message
+					: 'Kuitansi belum tersedia karena belum ada pembayaran terverifikasi.';
+		}
 	}
 
-	function handleSubmitPayment(billId: number, amount: number, paymentDate: string) {
-		const targetIndex = bills.findIndex((b) => b.id === billId);
-		if (targetIndex === -1) return;
-
-		const target = bills[targetIndex];
-		const newPaid = Math.min(target.amount, target.paidAmount + amount);
-		const isFullyPaid = newPaid >= target.amount;
-		const formattedDate = formatFullDate(paymentDate);
-
-		const updatedBill: StudentBill = {
-			...target,
-			paidAmount: newPaid,
-			lastPaymentDate: formattedDate,
-			status: isFullyPaid ? 'paid' : 'installment'
-		};
-
-		bills[targetIndex] = updatedBill;
-
-		summary = {
-			...summary,
-			totalCollected: summary.totalCollected + amount,
-			collectedTransactionsCount: summary.collectedTransactionsCount + 1,
-			totalArrears: Math.max(0, summary.totalArrears - amount),
-			paidStudentsCount: isFullyPaid ? summary.paidStudentsCount + 1 : summary.paidStudentsCount
-		};
-
+	async function handleSubmitPayment(billId: number, amount: number, paymentDate: string) {
+		const target = bills.find((bill) => bill.id === billId);
+		if (!target) return;
+		const result = await apiSend<{
+			receipt_code: string;
+			bill_status: StudentBill['status'];
+			remaining_amount: number | string;
+		}>('POST', '/api/payments', {
+			bill_id: billId,
+			amount,
+			payment_date: `${paymentDate}T00:00:00`
+		});
+		await loadPayments(currentPage);
 		activeReceipt = {
-			receiptNumber: `KWT-${updatedBill.nis}-${Date.now().toString().slice(-4)}`,
-			studentName: updatedBill.studentName,
-			nis: updatedBill.nis,
-			studentClass: updatedBill.studentClass,
-			billType: updatedBill.billType,
-			paymentDate: formattedDate,
+			receiptNumber: result.receipt_code,
+			studentName: target.studentName,
+			nis: target.nis,
+			studentClass: target.studentClass,
+			billType: target.billType,
+			paymentDate: formatFullDate(paymentDate),
 			paidAmount: amount,
-			remainingAmount: Math.max(0, updatedBill.amount - updatedBill.paidAmount),
-			status: updatedBill.status,
+			remainingAmount: asNumber(result.remaining_amount),
+			status: result.bill_status,
 			cashierName
 		};
-
-		showToast(
-			`Pembayaran ${updatedBill.studentName} sebesar ${formatCurrency(amount)} berhasil dicatat.`
-		);
+		showToast(`Pembayaran ${target.studentName} sebesar ${formatCurrency(amount)} berhasil dicatat.`);
 	}
 
-	function handleCreateMassBill(payload: {
+	async function handleCreateMassBill(payload: {
 		billType: string;
-		targetClass: string;
+		targetClass: string | null;
 		period: string;
 		amount: number;
 		dueDate: string;
 	}) {
-		const nextId = Math.max(0, ...bills.map((b) => b.id)) + 1;
-		const newBill: StudentBill = {
-			id: nextId,
-			nis: `241${String(210 + nextId)}`,
-			studentName: `Tagihan Baru (${payload.targetClass.split(' ')[0]})`,
-			studentClass: payload.targetClass.includes('XII')
-				? 'XII RPL 1'
-				: payload.targetClass.includes('XI')
-					? 'XI TKJ 1'
-					: 'X RPL 1',
-			billType: payload.billType,
-			period: payload.period,
-			amount: payload.amount,
-			paidAmount: 0,
-			dueDate: formatFullDate(payload.dueDate),
-			status: 'overdue'
-		};
-
-		bills = [newBill, ...bills];
-		summary = {
-			...summary,
-			totalBillsCount: summary.totalBillsCount + 1,
-			totalArrears: summary.totalArrears + payload.amount
-		};
-		selectedBillId = newBill.id;
-		showToast(`Tagihan massal "${payload.billType}" berhasil diterbitkan.`);
+		const result = await apiSend<{ created_count: number; skipped_count: number }>(
+			'POST',
+			'/api/bills/bulk',
+			{
+				class_filter: payload.targetClass,
+				bill_type: payload.billType,
+				amount: payload.amount,
+				due_date: payload.dueDate,
+				period: payload.period
+			}
+		);
+		await loadPayments(1);
+		showToast(`Tagihan dibuat: ${result.created_count}, dilewati: ${result.skipped_count}.`);
 	}
 </script>
 
 <div class="space-y-5">
+	{#if loadError}
+		<div
+			role="alert"
+			class="flex items-center justify-between gap-3 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-xs font-medium text-rose-800"
+		>
+			<span>{loadError}</span>
+			<button
+				type="button"
+				onclick={() => void loadPayments(currentPage)}
+				class="shrink-0 font-bold underline"
+			>
+				Coba lagi
+			</button>
+		</div>
+	{/if}
+
 	{#if toastMessage}
 		<div
 			class="rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-xs font-semibold text-emerald-800 shadow-2xs"
@@ -180,7 +334,7 @@
 
 	<section class="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
 		<div class="rounded-2xl border border-slate-200/90 bg-white p-5 shadow-xs">
-			<p class="text-xs font-medium text-slate-500">Tagihan Terbayar (Mei)</p>
+			<p class="text-xs font-medium text-slate-500">Tagihan Terbayar ({periodLabel})</p>
 			<p class="mt-2 text-2xl font-extrabold tracking-tight text-[#1456d6] tabular-nums">
 				{formatCurrency(summary.totalCollected)}
 			</p>
@@ -233,7 +387,7 @@
 							id="search-student"
 							type="search"
 							bind:value={searchQuery}
-							oninput={() => (currentPage = 1)}
+							oninput={handleSearchInput}
 							placeholder="Contoh: 241089 atau XII RPL 1..."
 							class="block w-full rounded-xl border-slate-200 bg-white py-2.5 pr-3.5 pl-10 text-sm text-slate-900 placeholder:text-slate-400 focus:border-[#1456d6] focus:ring-[#1456d6]"
 						/>
@@ -247,11 +401,11 @@
 					<select
 						id="filter-period"
 						bind:value={selectedPeriod}
-						onchange={() => (currentPage = 1)}
+						onchange={() => void loadPayments(1)}
 						class="mt-1.5 block w-full rounded-xl border-slate-200 bg-white py-2.5 pr-8 pl-3.5 text-sm text-slate-800 focus:border-[#1456d6] focus:ring-[#1456d6]"
 					>
-						{#each PAYMENT_PERIOD_OPTIONS as periodOpt (periodOpt)}
-							<option value={periodOpt}>{periodOpt}</option>
+						{#each periodOptions as periodOpt (periodOpt.value)}
+							<option value={periodOpt.value}>{periodOpt.label}</option>
 						{/each}
 					</select>
 				</div>
@@ -263,7 +417,7 @@
 					<select
 						id="filter-status"
 						bind:value={selectedStatus}
-						onchange={() => (currentPage = 1)}
+						onchange={() => void loadPayments(1)}
 						class="mt-1.5 block w-full rounded-xl border-slate-200 bg-white py-2.5 pr-8 pl-3.5 text-sm text-slate-800 focus:border-[#1456d6] focus:ring-[#1456d6]"
 					>
 						<option value="all">Semua Status</option>
@@ -295,34 +449,41 @@
 		</div>
 	</section>
 
-	<section class="grid grid-cols-1 items-start gap-5 lg:grid-cols-12">
-		<div class="lg:col-span-8">
-			<BillTable
-				bills={paginatedBills}
-				{selectedBillId}
-				totalBillsCount={filteredBills.length === bills.length
-					? summary.totalBillsCount
-					: filteredBills.length}
-				{currentPage}
-				{pageSize}
-				onSelectBill={handleSelectBill}
-				onOpenReceipt={handleOpenReceipt}
-				onPageChange={(p) => (currentPage = p)}
-			/>
+	{#if isLoading && bills.length === 0}
+		<div class="rounded-2xl border border-slate-200 bg-white p-8 text-center text-sm text-slate-500">
+			Memuat data tagihan &amp; pembayaran…
 		</div>
+	{:else}
+		<section class="grid grid-cols-1 items-start gap-5 lg:grid-cols-12">
+			<div class="lg:col-span-8">
+				<BillTable
+					{bills}
+					{selectedBillId}
+					{totalBillsCount}
+					{currentPage}
+					{pageSize}
+					onSelectBill={handleSelectBill}
+					onOpenReceipt={handleOpenReceipt}
+					onPageChange={(p: number) => void loadPayments(p)}
+				/>
+			</div>
 
-		<div class="lg:col-span-4">
-			<PaymentDetailPanel
-				bill={selectedBill}
-				onSubmitPayment={handleSubmitPayment}
-				onOpenReceipt={handleOpenReceipt}
-			/>
-		</div>
-	</section>
+			<div class="lg:col-span-4">
+				<PaymentDetailPanel
+					bill={selectedBill}
+					paymentHistory={selectedBillHistory}
+					{loadingDetail}
+					onSubmitPayment={handleSubmitPayment}
+					onOpenReceipt={handleOpenReceipt}
+				/>
+			</div>
+		</section>
+	{/if}
 </div>
 
 <MassBillModal
 	open={massBillModalOpen}
+	availableClasses={knownClasses}
 	onClose={() => (massBillModalOpen = false)}
 	onCreateMassBill={handleCreateMassBill}
 />

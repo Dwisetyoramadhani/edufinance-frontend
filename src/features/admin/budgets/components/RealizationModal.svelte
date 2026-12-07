@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { X, Receipt, Upload } from 'lucide-svelte';
 	import { formatCurrency } from '$shared/utils/format-currency';
+	import { getCurrentDateInput } from '$shared/utils/period-options';
 	import type { BudgetProposal } from '$shared/types/budget.type';
 
 	interface Props {
@@ -13,16 +14,17 @@
 			amount: number;
 			expenseDate: string;
 			proofFileName: string;
-		}) => void;
+		}) => Promise<void>;
 	}
 
 	let { open, budget, onClose, onSubmitRealization }: Props = $props();
 
 	let selectedDetailId = $state<number>(0);
 	let amount = $state<number>(0);
-	let expenseDate = $state('2026-05-12');
-	let proofFileName = $state('nota-realisasi-kegiatan.pdf');
+	let expenseDate = $state(getCurrentDateInput());
+	let proofFileName = $state('');
 	let errorMsg = $state('');
+	let isSubmitting = $state(false);
 
 	$effect(() => {
 		if (budget && budget.details.length > 0 && open) {
@@ -45,9 +47,9 @@
 		if (file) proofFileName = file.name;
 	}
 
-	function handleSubmit(e: SubmitEvent) {
+	async function handleSubmit(e: SubmitEvent) {
 		e.preventDefault();
-		if (!budget || !selectedDetail) return;
+		if (!budget || !selectedDetail || isSubmitting) return;
 
 		if (budget.status !== 'approved') {
 			errorMsg = 'Realisasi hanya dapat dicatat pada anggaran yang sudah disetujui.';
@@ -63,14 +65,22 @@
 		}
 
 		errorMsg = '';
-		onSubmitRealization({
-			budgetId: budget.id,
-			detailId: selectedDetail.id,
-			amount: Number(amount),
-			expenseDate,
-			proofFileName
-		});
-		onClose();
+		isSubmitting = true;
+		try {
+			await onSubmitRealization({
+				budgetId: budget.id,
+				detailId: selectedDetail.id,
+				amount: Number(amount),
+				expenseDate,
+				proofFileName
+			});
+			proofFileName = '';
+			onClose();
+		} catch (error) {
+			errorMsg = error instanceof Error ? error.message : 'Gagal mencatat realisasi pengeluaran.';
+		} finally {
+			isSubmitting = false;
+		}
 	}
 </script>
 
@@ -133,9 +143,9 @@
 						<input
 							id="real-amount"
 							type="number"
-							min="1000"
+							min="1"
 							max={detailRemaining}
-							step="1000"
+							step="1"
 							bind:value={amount}
 							class="mt-1 block w-full rounded-xl border-slate-200 text-sm tabular-nums focus:border-[#1456d6] focus:ring-[#1456d6]"
 						/>
@@ -162,7 +172,7 @@
 						for="real-proof"
 						class="mt-1 flex cursor-pointer items-center justify-between rounded-xl border border-dashed border-slate-300 bg-slate-50/70 px-3.5 py-2.5 text-xs text-slate-600 transition-colors hover:border-[#1456d6]"
 					>
-						<span class="truncate">{proofFileName}</span>
+						<span class="truncate">{proofFileName || 'Pilih file PDF/JPG/PNG…'}</span>
 						<Upload class="h-4 w-4 shrink-0 text-slate-400" />
 						<input
 							id="real-proof"
@@ -190,9 +200,10 @@
 					</button>
 					<button
 						type="submit"
-						class="rounded-xl bg-[#1456d6] px-4 py-2 text-xs font-semibold text-white shadow-xs hover:bg-[#0f46b3]"
+						disabled={isSubmitting}
+						class="rounded-xl bg-[#1456d6] px-4 py-2 text-xs font-semibold text-white shadow-xs hover:bg-[#0f46b3] disabled:opacity-50"
 					>
-						Simpan Realisasi
+						{isSubmitting ? 'Menyimpan…' : 'Simpan Realisasi'}
 					</button>
 				</div>
 			</form>

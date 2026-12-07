@@ -7,10 +7,11 @@
 	interface Props {
 		transactions: CashTransaction[];
 		totalMonthlyMutations?: number;
+		periodLabel?: string;
 		onViewProof: (transaction: CashTransaction) => void;
 	}
 
-	let { transactions, totalMonthlyMutations = 84, onViewProof }: Props = $props();
+	let { transactions, totalMonthlyMutations = 0, periodLabel = '', onViewProof }: Props = $props();
 
 	const categoryVariant: Record<CashCategoryName, 'success' | 'info' | 'danger'> = {
 		'SPP Siswa': 'success',
@@ -18,6 +19,9 @@
 		Anggaran: 'info',
 		Operasional: 'danger'
 	};
+	function getCategoryVariant(category: string) {
+		return categoryVariant[category] ?? 'info';
+	}
 </script>
 
 <div
@@ -59,7 +63,7 @@
 							</td>
 
 							<td class="px-4 py-4 whitespace-nowrap">
-								<StatusBadge variant={categoryVariant[tx.category]}>{tx.category}</StatusBadge>
+								<StatusBadge variant={getCategoryVariant(tx.category)}>{tx.category}</StatusBadge>
 							</td>
 
 							<td class="px-4 py-4 whitespace-nowrap">
@@ -99,7 +103,7 @@
 	>
 		<p>Catatan: Transaksi yang telah disahkan tidak dapat dihapus tanpa jejak (audit trail).</p>
 		<p class="font-medium text-slate-600 tabular-nums">
-			{transactions.length} dari {totalMonthlyMutations} mutasi bulan Mei
+			{transactions.length} transaksi ditampilkan • {totalMonthlyMutations} mutasi {periodLabel}
 		</p>
 	</div>
 </div>

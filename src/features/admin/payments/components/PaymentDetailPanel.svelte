@@ -2,21 +2,35 @@
 	import { CheckCircle2, FileText } from 'lucide-svelte';
 	import StatusBadge from '$shared/components/ui/StatusBadge.svelte';
 	import { formatCurrency } from '$shared/utils/format-currency';
-	import type { BillStatus, StudentBill } from '$shared/types/bill.type';
+	import { formatFullDate } from '$shared/utils/format-date';
+	import { getCurrentDateInput } from '$shared/utils/period-options';
+	import type { BillPaymentHistoryItem, BillStatus, StudentBill } from '$shared/types/bill.type';
 
 	interface Props {
 		bill: StudentBill | null;
-		onSubmitPayment: (billId: number, amount: number, paymentDate: string) => void;
+		paymentHistory?: BillPaymentHistoryItem[];
+		loadingDetail?: boolean;
+		onSubmitPayment: (billId: number, amount: number, paymentDate: string) => Promise<void>;
 		onOpenReceipt: (bill: StudentBill) => void;
 	}
 
-	let { bill, onSubmitPayment, onOpenReceipt }: Props = $props();
+	let {
+		bill,
+		paymentHistory = [],
+		loadingDetail = false,
+		onSubmitPayment,
+		onOpenReceipt
+	}: Props = $props();
 
 	let paymentInput = $state('');
-	let paymentDate = $state('2026-05-12');
+	let paymentDate = $state(getCurrentDateInput());
 	let validationError = $state('');
+	let isSubmitting = $state(false);
 
 	let remainingAmount = $derived(bill ? Math.max(0, bill.amount - bill.paidAmount) : 0);
+	let latestPaymentDate = $derived(
+		paymentHistory[0]?.paymentDate ? formatFullDate(paymentHistory[0].paymentDate) : bill?.lastPaymentDate
+	);
 
 	$effect(() => {
 		if (bill) {
@@ -56,9 +70,9 @@
 		validationError = '';
 	}
 
-	function handleSubmit(e: SubmitEvent) {
+	async function handleSubmit(e: SubmitEvent) {
 		e.preventDefault();
-		if (!bill || remainingAmount <= 0) return;
+		if (!bill || remainingAmount <= 0 || isSubmitting) return;
 
 		const numeric = Number(paymentInput);
 		if (Number.isNaN(numeric) || numeric <= 0) {
@@ -75,7 +89,14 @@
 		}
 
 		validationError = '';
-		onSubmitPayment(bill.id, numeric, paymentDate);
+		isSubmitting = true;
+		try {
+			await onSubmitPayment(bill.id, numeric, paymentDate);
+		} catch (error) {
+			validationError = error instanceof Error ? error.message : 'Gagal mencatat pembayaran.';
+		} finally {
+			isSubmitting = false;
+		}
 	}
 </script>
 
@@ -109,7 +130,7 @@
 
 			<div class="mt-2 flex items-center justify-between gap-2 text-xs">
 				<span class="text-slate-600">
-					Sudah Dibayar{bill.lastPaymentDate ? ` (${bill.lastPaymentDate})` : ''}
+					Sudah Dibayar{latestPaymentDate ? ` (${latestPaymentDate})` : ''}
 				</span>
 				<span class="font-semibold text-emerald-700 tabular-nums">
 					{formatCurrency(bill.paidAmount)}
@@ -141,9 +162,9 @@
 						type="number"
 						min="1"
 						max={remainingAmount}
-						step="1000"
+						step="1"
 						value={paymentInput}
-						oninput={(e) => handleAmountInput((e.currentTarget as HTMLInputElement).value)}
+						oninput={(e) => handleAmountInput(e.currentTarget.value)}
 						class="mt-1.5 block w-full rounded-xl border-slate-200 bg-white px-3.5 py-2.5 text-sm font-medium text-slate-900 tabular-nums shadow-2xs focus:border-[#1456d6] focus:ring-[#1456d6]"
 					/>
 
@@ -170,11 +191,11 @@
 
 				<button
 					type="submit"
-					disabled={Boolean(validationError)}
+					disabled={Boolean(validationError) || isSubmitting}
 					class="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-[#1456d6] px-4 py-3 text-[13px] font-semibold text-white shadow-xs transition-colors hover:bg-[#0f46b3] disabled:cursor-not-allowed disabled:opacity-50"
 				>
 					<CheckCircle2 class="h-4 w-4 shrink-0" />
-					<span>Simpan &amp; Cetak Kuitansi</span>
+					<span>{isSubmitting ? 'Menyimpan…' : 'Simpan & Cetak Kuitansi'}</span>
 				</button>
 			</form>
 		{:else}
@@ -192,6 +213,29 @@
 					<FileText class="h-4 w-4 shrink-0" />
 					<span>Lihat &amp; Cetak Kuitansi PDF</span>
 				</button>
+			</div>
+		{/if}
+
+		{#if loadingDetail}
+			<p class="mt-4 text-xs text-slate-400">Memuat riwayat pembayaran…</p>
+		{:else if paymentHistory.length > 0}
+			<div class="mt-5 border-t border-slate-200/80 pt-4">
+				<h3 class="text-xs font-bold text-slate-700">Riwayat Pembayaran Tagihan Ini</h3>
+				<ul class="mt-2 space-y-2">
+					{#each paymentHistory as entry (entry.paymentId)}
+						<li class="flex items-center justify-between rounded-lg bg-slate-50 px-3 py-2 text-xs">
+							<div>
+								<p class="font-medium text-slate-800">{formatFullDate(entry.paymentDate)}</p>
+								{#if entry.note}
+									<p class="text-[11px] text-slate-500">{entry.note}</p>
+								{/if}
+							</div>
+							<span class="font-bold text-emerald-700 tabular-nums">
+								{formatCurrency(entry.amount)}
+							</span>
+						</li>
+					{/each}
+				</ul>
 			</div>
 		{/if}
 	{/if}

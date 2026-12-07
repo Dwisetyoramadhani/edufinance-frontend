@@ -152,7 +152,7 @@
 				<ChevronLeft class="h-3.5 w-3.5" />
 			</button>
 
-			{#each [1, 2] as pageNum (pageNum)}
+			{#each Array.from({ length: totalPages }, (_, i) => i + 1).filter((p) => p === 1 || p === totalPages || Math.abs(p - currentPage) <= 1) as pageNum (pageNum)}
 				<button
 					type="button"
 					onclick={() => onPageChange(pageNum)}

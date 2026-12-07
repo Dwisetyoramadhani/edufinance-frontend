@@ -11,10 +11,16 @@
 		reportMeta: ReportTypeCard;
 		dataset: ReportPreviewDataset;
 		period: string;
-		signatory: SignatoryOption;
+		selectedSignatory: SignatoryOption;
+		branding: { logo: string; agency: string; school: string; address: string };
 	}
 
-	let { reportMeta, dataset, period, signatory }: Props = $props();
+	let { reportMeta, dataset, period, selectedSignatory, branding }: Props = $props();
+	const printedDate = new Intl.DateTimeFormat('id-ID', {
+		day: 'numeric',
+		month: 'long',
+		year: 'numeric'
+	}).format(new Date());
 
 	const metricToneClass: Record<ReportSummaryMetric['tone'], string> = {
 		neutral: 'text-slate-900',
@@ -40,30 +46,34 @@
 	}
 </script>
 
-<section class="rounded-2xl border border-slate-200/90 bg-white p-6 shadow-xs sm:p-8">
+<section class="report-paper rounded-2xl border border-slate-200/90 bg-white p-5 shadow-xs sm:p-8">
 	<!-- Official School Header (Kop Surat) -->
-	<div
-		class="flex flex-wrap items-start justify-between gap-4 border-b-2 border-slate-900 pb-4"
-	>
-		<div>
-			<p class="text-[11px] font-bold tracking-wider text-[#1456d6] uppercase">
-				PEMERINTAH PROVINSI JAWA TIMUR &bull; DINAS PENDIDIKAN
+	<div class="flex flex-col gap-4 border-b-2 border-slate-900 pb-4 sm:flex-row sm:items-center">
+		<img
+			src={branding.logo}
+			alt="Logo sekolah"
+			class="h-14 w-14 shrink-0 object-contain sm:h-16 sm:w-16"
+		/>
+		<div class="min-w-0 flex-1 text-center">
+			<p class="text-[10px] font-bold tracking-wider text-[#1456d6] uppercase sm:text-[11px]">
+				{branding.agency}
 			</p>
-			<h2 class="mt-1 text-xl font-extrabold tracking-tight text-slate-900 sm:text-[22px]">
-				SMK NEGERI 4 BOJONEGORO
+			<h2 class="mt-1 text-lg leading-tight font-extrabold tracking-tight text-slate-900 sm:text-[22px]">
+				{branding.school}
 			</h2>
-			<p class="mt-0.5 text-xs text-slate-500">
+			<p class="mt-1 text-[11px] text-slate-500">{branding.address}</p>
+			<p class="mt-1 text-xs font-semibold text-slate-700">
 				{reportMeta.officialSubtitle} &bull; Periode: {period}
 			</p>
 		</div>
 
-		<div class="text-left text-xs text-slate-500 sm:text-right">
+		<div class="text-center text-xs text-slate-500 sm:min-w-44 sm:text-right">
 			<p>
 				No. Dokumen: <strong class="font-semibold text-slate-700"
 					>{reportMeta.docNumberPrefix}</strong
 				>
 			</p>
-			<p class="mt-0.5">Dicetak: 12 Mei 2026</p>
+			<p class="mt-0.5">Dicetak: {printedDate}</p>
 		</div>
 	</div>
 
@@ -114,7 +124,7 @@
 	<!-- Signature Footer -->
 	<div class="mt-8 grid grid-cols-1 gap-8 text-xs text-slate-600 sm:grid-cols-2">
 		<div>
-			{#if signatory === 'both' || signatory === 'principal'}
+			{#if selectedSignatory === 'both' || selectedSignatory === 'principal'}
 				<p>Mengetahui,</p>
 				<p class="mt-0.5 font-bold text-slate-900">Kepala SMKN 4 Bojonegoro</p>
 				<div class="h-14"></div>
@@ -125,8 +135,8 @@
 		</div>
 
 		<div class="sm:text-right">
-			{#if signatory === 'both' || signatory === 'treasurer'}
-				<p>Bojonegoro, 12 Mei 2026</p>
+			{#if selectedSignatory === 'both' || selectedSignatory === 'treasurer'}
+				<p>Bojonegoro, {printedDate}</p>
 				<p class="mt-0.5 font-bold text-slate-900">Bendahara Sekolah</p>
 				<div class="h-14"></div>
 				<p class="font-bold text-slate-900 underline underline-offset-4">Siti Rahmawati, S.E.</p>

@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { resolve } from '$app/paths';
 	import { formatSignedCurrency } from '$shared/utils/format-currency';
 	import type { RecentTransaction } from '../types/admin-dashboard.type';
 
@@ -13,7 +14,7 @@
 	<div class="flex items-center justify-between gap-2">
 		<h2 class="text-[15px] font-bold text-slate-900">Transaksi Kas &amp; Pembayaran Terbaru</h2>
 		<a
-			href="/admin/cash"
+			href={resolve('/(app)/admin/cash')}
 			class="text-xs font-semibold text-[#1d63eb] transition-colors hover:text-[#0f46b3]"
 		>
 			Lihat Buku Kas
@@ -31,33 +32,41 @@
 				</tr>
 			</thead>
 			<tbody class="divide-y divide-slate-100 bg-white text-[13px]">
-				{#each transactions as tx (tx.id)}
-					<tr class="transition-colors hover:bg-slate-50/70">
-						<td class="px-4 py-3.5 text-xs font-medium whitespace-nowrap text-slate-500">
-							{tx.dateLabel}
+				{#if transactions.length === 0}
+					<tr>
+						<td colspan="4" class="px-4 py-8 text-center text-xs text-slate-500">
+							Belum ada transaksi kas atau pembayaran terbaru.
 						</td>
-						<td class="px-4 py-3.5 font-medium text-slate-800">
-							{tx.description}
-						</td>
-						<td class="px-4 py-3.5 whitespace-nowrap">
-							<span
-								class="text-xs font-semibold {tx.type === 'income'
+					</tr>
+				{:else}
+					{#each transactions as tx (tx.id)}
+						<tr class="transition-colors hover:bg-slate-50/70">
+							<td class="px-4 py-3.5 text-xs font-medium whitespace-nowrap text-slate-500">
+								{tx.dateLabel}
+							</td>
+							<td class="px-4 py-3.5 font-medium text-slate-800">
+								{tx.description}
+							</td>
+							<td class="px-4 py-3.5 whitespace-nowrap">
+								<span
+									class="text-xs font-semibold {tx.type === 'income'
+										? 'text-emerald-700'
+										: 'text-rose-600'}"
+								>
+									{tx.categoryLabel}
+								</span>
+							</td>
+							<td
+								class="px-4 py-3.5 text-right text-[13px] font-bold whitespace-nowrap tabular-nums {tx.type ===
+								'income'
 									? 'text-emerald-700'
 									: 'text-rose-600'}"
 							>
-								{tx.categoryLabel}
-							</span>
-						</td>
-						<td
-							class="px-4 py-3.5 text-right text-[13px] font-bold whitespace-nowrap tabular-nums {tx.type ===
-							'income'
-								? 'text-emerald-700'
-								: 'text-rose-600'}"
-						>
-							{formatSignedCurrency(tx.amount, tx.type)}
-						</td>
-					</tr>
-				{/each}
+								{formatSignedCurrency(tx.amount, tx.type)}
+							</td>
+						</tr>
+					{/each}
+				{/if}
 			</tbody>
 		</table>
 	</div>

@@ -1,30 +1,34 @@
 <script lang="ts">
 	import { X, ClipboardPlus, Plus, Trash2 } from 'lucide-svelte';
 	import { formatCurrency } from '$shared/utils/format-currency';
-	import { BUDGET_UNITS } from '../services/budget.mock';
 
 	interface Props {
 		open: boolean;
+		units: string[];
 		onClose: () => void;
 		onSubmitProposal: (payload: {
 			activityName: string;
 			unitName: string;
 			items: { description: string; allocatedAmount: number }[];
-		}) => void;
+		}) => Promise<void>;
 	}
 
-	let { open, onClose, onSubmitProposal }: Props = $props();
+	let { open, units, onClose, onSubmitProposal }: Props = $props();
 
 	let activityName = $state('');
-	let unitName = $state<string>(BUDGET_UNITS[0]);
+	let unitName = $state<string>('');
 	let items = $state<{ description: string; allocatedAmount: number }[]>([
 		{ description: '', allocatedAmount: 0 }
 	]);
 	let errorMsg = $state('');
+	let isSubmitting = $state(false);
 
 	let totalProposed = $derived(
 		items.reduce((sum, item) => sum + (Number(item.allocatedAmount) || 0), 0)
 	);
+	$effect(() => {
+		if (!unitName && units.length) unitName = units[0];
+	});
 
 	function addItemRow() {
 		items = [...items, { description: '', allocatedAmount: 0 }];
@@ -35,8 +39,9 @@
 		items = items.filter((_, i) => i !== index);
 	}
 
-	function handleSubmit(e: SubmitEvent) {
+	async function handleSubmit(e: SubmitEvent) {
 		e.preventDefault();
+		if (isSubmitting) return;
 		if (!activityName.trim()) {
 			errorMsg = 'Nama kegiatan wajib diisi.';
 			return;
@@ -48,18 +53,24 @@
 		}
 
 		errorMsg = '';
-		onSubmitProposal({
-			activityName: activityName.trim(),
-			unitName,
-			items: validItems.map((i) => ({
-				description: i.description.trim(),
-				allocatedAmount: Number(i.allocatedAmount)
-			}))
-		});
-
-		activityName = '';
-		items = [{ description: '', allocatedAmount: 0 }];
-		onClose();
+		isSubmitting = true;
+		try {
+			await onSubmitProposal({
+				activityName: activityName.trim(),
+				unitName,
+				items: validItems.map((i) => ({
+					description: i.description.trim(),
+					allocatedAmount: Number(i.allocatedAmount)
+				}))
+			});
+			activityName = '';
+			items = [{ description: '', allocatedAmount: 0 }];
+			onClose();
+		} catch (error) {
+			errorMsg = error instanceof Error ? error.message : 'Gagal mengirim pengajuan anggaran.';
+		} finally {
+			isSubmitting = false;
+		}
 	}
 </script>
 
@@ -122,7 +133,7 @@
 							bind:value={unitName}
 							class="mt-1 block w-full rounded-xl border-slate-200 text-sm focus:border-[#1456d6] focus:ring-[#1456d6]"
 						>
-							{#each BUDGET_UNITS as unit (unit)}
+							{#each units as unit (unit)}
 								<option value={unit}>{unit}</option>
 							{/each}
 						</select>
@@ -154,7 +165,7 @@
 								<input
 									type="number"
 									min="0"
-									step="10000"
+									step="1"
 									bind:value={item.allocatedAmount}
 									placeholder="Alokasi (Rp)"
 									class="w-32 rounded-xl border-slate-200 text-xs tabular-nums focus:border-[#1456d6] focus:ring-[#1456d6]"
@@ -197,9 +208,10 @@
 					</button>
 					<button
 						type="submit"
-						class="rounded-xl bg-[#1456d6] px-4 py-2 text-xs font-semibold text-white shadow-xs hover:bg-[#0f46b3]"
+						disabled={isSubmitting}
+						class="rounded-xl bg-[#1456d6] px-4 py-2 text-xs font-semibold text-white shadow-xs hover:bg-[#0f46b3] disabled:opacity-50"
 					>
-						Kirim Pengajuan
+						{isSubmitting ? 'Mengirim…' : 'Kirim Pengajuan'}
 					</button>
 				</div>
 			</form>

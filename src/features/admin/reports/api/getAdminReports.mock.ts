@@ -43,9 +43,9 @@ export const REPORT_TYPE_CARDS: ReportTypeCard[] = [
 ];
 
 export const REPORT_PERIOD_OPTIONS = [
-	{ value: 'Mei 2026', label: 'Mei 2026 (01 – 12 Mei 2026)' },
-	{ value: 'April 2026', label: 'April 2026 (01 – 30 Apr 2026)' },
-	{ value: 'Maret 2026', label: 'Maret 2026 (01 – 31 Mar 2026)' }
+	{ value: '2026-05', label: 'Mei 2026' },
+	{ value: '2026-04', label: 'April 2026' },
+	{ value: '2026-03', label: 'Maret 2026' }
 ] as const;
 
 export const REPORT_DATASETS_MOCK: Record<ReportKind, ReportPreviewDataset> = {

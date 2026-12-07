@@ -18,7 +18,7 @@
 </script>
 
 <header
-	class="sticky top-0 z-30 flex h-16 shrink-0 items-center justify-between gap-3 border-b border-slate-200/80 bg-white px-4 sm:px-6"
+	class="app-topbar sticky top-0 z-30 flex h-16 shrink-0 items-center justify-between gap-3 border-b border-slate-200/80 bg-white px-4 sm:px-6"
 >
 	<!-- Left: Mobile Toggle + Title + Period Pill -->
 	<div class="flex min-w-0 items-center gap-3">

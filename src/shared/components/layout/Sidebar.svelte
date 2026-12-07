@@ -61,7 +61,7 @@
 {/if}
 
 <aside
-	class="fixed inset-y-0 left-0 z-50 flex h-full w-[260px] shrink-0 flex-col border-r border-white/10 bg-[#1a2538] text-slate-200 transition-transform duration-200 ease-out xl:static xl:translate-x-0 {mobileOpen
+	class="app-sidebar fixed inset-y-0 left-0 z-50 flex h-full w-[260px] shrink-0 flex-col border-r border-white/10 bg-[#1a2538] text-slate-200 transition-transform duration-200 ease-out xl:static xl:translate-x-0 {mobileOpen
 		? 'translate-x-0 shadow-2xl'
 		: '-translate-x-full'}"
 >

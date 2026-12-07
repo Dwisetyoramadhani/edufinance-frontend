@@ -12,10 +12,10 @@ export const PAYMENT_SUMMARY_MOCK: PaymentSummaryStats = {
 };
 
 export const PAYMENT_PERIOD_OPTIONS = [
-	'Mei 2026',
-	'April 2026',
-	'Maret 2026',
-	'Semua Periode'
+	{ value: '2026-05', label: 'Mei 2026' },
+	{ value: '2026-04', label: 'April 2026' },
+	{ value: '2026-03', label: 'Maret 2026' },
+	{ value: 'all', label: 'Semua Periode' }
 ] as const;
 
 export const STUDENT_BILLS_MOCK: StudentBill[] = [

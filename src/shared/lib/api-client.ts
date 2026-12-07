@@ -7,6 +7,7 @@ interface RequestOptions extends RequestInit {
 
 function buildUrl(endpoint: string): string {
 	const path = endpoint.replace(/^\/+/, '');
+	if (typeof window !== 'undefined') return `/api/backend/${path}`;
 	return `${ENV.API_URL}/${path}`;
 }
 

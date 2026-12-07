@@ -1,32 +1,47 @@
 <script lang="ts">
 	import { X, Wallet, Upload } from 'lucide-svelte';
 	import { formatCurrency } from '$shared/utils/format-currency';
-	import type { CashCategoryName, CashTransactionType } from '$shared/types/transaction.type';
-	import { CASH_CATEGORIES } from '../services/cash.mock';
+	import { getCurrentDateInput } from '$shared/utils/period-options';
+	import type { CashCategoryOption, CashTransactionType } from '$shared/types/transaction.type';
 
 	interface Props {
 		open: boolean;
 		availableBalance: number;
+		categories: CashCategoryOption[];
 		onClose: () => void;
 		onSubmitTransaction: (payload: {
 			type: CashTransactionType;
-			category: CashCategoryName;
+			categoryId: number;
 			description: string;
 			amount: number;
 			date: string;
 			proofFileName: string;
-		}) => void;
+		}) => Promise<void>;
 	}
 
-	let { open, availableBalance, onClose, onSubmitTransaction }: Props = $props();
+	let { open, availableBalance, categories, onClose, onSubmitTransaction }: Props = $props();
 
 	let type = $state<CashTransactionType>('expense');
-	let category = $state<CashCategoryName>('Operasional');
+	let categoryId = $state<number>(0);
 	let description = $state('');
 	let amount = $state<number>(0);
-	let date = $state('2026-05-12');
-	let proofFileName = $state('bukti-transaksi-kas.pdf');
+	let date = $state(getCurrentDateInput());
+	let proofFileName = $state('');
 	let errorMsg = $state('');
+	let isSubmitting = $state(false);
+
+	let compatibleCategories = $derived(
+		categories.filter((cat) => !cat.kind || cat.kind === 'both' || cat.kind === type)
+	);
+
+	$effect(() => {
+		if (
+			compatibleCategories.length > 0 &&
+			!compatibleCategories.some((cat) => cat.id === categoryId)
+		) {
+			categoryId = compatibleCategories[0].id;
+		}
+	});
 
 	function handleFileChange(e: Event) {
 		const input = e.currentTarget as HTMLInputElement;
@@ -36,8 +51,13 @@
 		}
 	}
 
-	function handleSubmit(e: SubmitEvent) {
+	async function handleSubmit(e: SubmitEvent) {
 		e.preventDefault();
+		if (isSubmitting) return;
+		if (!categoryId) {
+			errorMsg = 'Kategori transaksi wajib dipilih.';
+			return;
+		}
 		if (!description.trim()) {
 			errorMsg = 'Uraian transaksi wajib diisi.';
 			return;
@@ -56,18 +76,25 @@
 		}
 
 		errorMsg = '';
-		onSubmitTransaction({
-			type,
-			category,
-			description: description.trim(),
-			amount: Number(amount),
-			date,
-			proofFileName: proofFileName.trim() || 'bukti-transaksi.pdf'
-		});
-
-		description = '';
-		amount = 0;
-		onClose();
+		isSubmitting = true;
+		try {
+			await onSubmitTransaction({
+				type,
+				categoryId,
+				description: description.trim(),
+				amount: Number(amount),
+				date,
+				proofFileName: proofFileName.trim()
+			});
+			description = '';
+			amount = 0;
+			proofFileName = '';
+			onClose();
+		} catch (error) {
+			errorMsg = error instanceof Error ? error.message : 'Gagal mencatat transaksi kas.';
+		} finally {
+			isSubmitting = false;
+		}
 	}
 </script>
 
@@ -137,11 +164,11 @@
 						</label>
 						<select
 							id="tx-category"
-							bind:value={category}
+							bind:value={categoryId}
 							class="mt-1 block w-full rounded-xl border-slate-200 text-sm focus:border-[#1456d6] focus:ring-[#1456d6]"
 						>
-							{#each CASH_CATEGORIES as cat (cat)}
-								<option value={cat}>{cat}</option>
+							{#each compatibleCategories as cat (cat.id)}
+								<option value={cat.id}>{cat.name}</option>
 							{/each}
 						</select>
 					</div>
@@ -179,8 +206,8 @@
 					<input
 						id="tx-amount"
 						type="number"
-						min="1000"
-						step="1000"
+						min="1"
+						step="1"
 						bind:value={amount}
 						class="mt-1 block w-full rounded-xl border-slate-200 text-sm tabular-nums focus:border-[#1456d6] focus:ring-[#1456d6]"
 					/>
@@ -188,13 +215,13 @@
 
 				<div>
 					<label for="tx-proof" class="block text-xs font-semibold text-slate-700">
-						Unggah Bukti Transaksi
+						Unggah Bukti Transaksi (Opsional)
 					</label>
 					<label
 						for="tx-proof"
 						class="mt-1 flex cursor-pointer items-center justify-between rounded-xl border border-dashed border-slate-300 bg-slate-50/70 px-3.5 py-2.5 text-xs text-slate-600 transition-colors hover:border-[#1456d6] hover:bg-blue-50/30"
 					>
-						<span class="truncate">{proofFileName}</span>
+						<span class="truncate">{proofFileName || 'Pilih file PDF/JPG/PNG…'}</span>
 						<Upload class="h-4 w-4 shrink-0 text-slate-400" />
 						<input
 							id="tx-proof"
@@ -222,9 +249,10 @@
 					</button>
 					<button
 						type="submit"
-						class="rounded-xl bg-[#1456d6] px-4 py-2 text-xs font-semibold text-white shadow-xs transition-colors hover:bg-[#0f46b3]"
+						disabled={isSubmitting}
+						class="rounded-xl bg-[#1456d6] px-4 py-2 text-xs font-semibold text-white shadow-xs transition-colors hover:bg-[#0f46b3] disabled:opacity-50"
 					>
-						Simpan Transaksi
+						{isSubmitting ? 'Menyimpan…' : 'Simpan Transaksi'}
 					</button>
 				</div>
 			</form>

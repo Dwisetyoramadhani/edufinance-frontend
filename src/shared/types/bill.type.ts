@@ -37,3 +37,10 @@ export interface ReceiptData {
 	status: BillStatus;
 	cashierName: string;
 }
+
+export interface BillPaymentHistoryItem {
+	paymentId: number;
+	amount: number;
+	paymentDate: string;
+	note?: string | null;
+}

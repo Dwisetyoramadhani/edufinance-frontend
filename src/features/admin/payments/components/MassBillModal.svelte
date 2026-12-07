@@ -1,47 +1,81 @@
 <script lang="ts">
 	import { X, Layers } from 'lucide-svelte';
 	import { formatCurrency } from '$shared/utils/format-currency';
+	import {
+		getCurrentDateInput,
+		getCurrentPeriod,
+		getRecentPeriodOptions
+	} from '$shared/utils/period-options';
 
 	interface Props {
 		open: boolean;
+		availableClasses?: string[];
 		onClose: () => void;
 		onCreateMassBill: (payload: {
 			billType: string;
-			targetClass: string;
+			targetClass: string | null;
 			period: string;
 			amount: number;
 			dueDate: string;
-		}) => void;
+		}) => Promise<void>;
 	}
 
-	let { open, onClose, onCreateMassBill }: Props = $props();
+	let { open, availableClasses = [], onClose, onCreateMassBill }: Props = $props();
 
-	let billType = $state('SPP Juni 2026');
-	let targetClass = $state('Semua Kelas (X, XI, XII)');
-	let period = $state('Mei 2026');
+	const periodOptions = getRecentPeriodOptions(12);
+	let billType = $state('SPP');
+	let targetClass = $state('__all__');
+	let customClass = $state('');
+	let period = $state(getCurrentPeriod());
 	let amount = $state(250_000);
-	let dueDate = $state('2026-06-10');
+	let dueDate = $state(getCurrentDateInput());
 	let errorMsg = $state('');
+	let isSubmitting = $state(false);
 
-	function handleSubmit(e: SubmitEvent) {
+	let resolvedTargetClass = $derived(
+		targetClass === '__all__'
+			? null
+			: targetClass === '__custom__'
+				? customClass.trim() || null
+				: targetClass
+	);
+
+	async function handleSubmit(e: SubmitEvent) {
 		e.preventDefault();
+		if (isSubmitting) return;
 		if (!billType.trim()) {
 			errorMsg = 'Jenis tagihan wajib diisi.';
+			return;
+		}
+		if (targetClass === '__custom__' && !customClass.trim()) {
+			errorMsg = 'Nama kelas target wajib diisi.';
 			return;
 		}
 		if (!amount || amount <= 0) {
 			errorMsg = 'Nominal tagihan harus lebih besar dari Rp 0.';
 			return;
 		}
+		if (!dueDate) {
+			errorMsg = 'Tanggal jatuh tempo wajib diisi.';
+			return;
+		}
+
 		errorMsg = '';
-		onCreateMassBill({
-			billType: billType.trim(),
-			targetClass,
-			period,
-			amount: Number(amount),
-			dueDate
-		});
-		onClose();
+		isSubmitting = true;
+		try {
+			await onCreateMassBill({
+				billType: billType.trim(),
+				targetClass: resolvedTargetClass,
+				period,
+				amount: Number(amount),
+				dueDate
+			});
+			onClose();
+		} catch (error) {
+			errorMsg = error instanceof Error ? error.message : 'Gagal menerbitkan tagihan massal.';
+		} finally {
+			isSubmitting = false;
+		}
 	}
 </script>
 
@@ -64,7 +98,7 @@
 						<h2 id="mass-bill-title" class="text-base font-bold text-slate-900">
 							Buat Tagihan Massal
 						</h2>
-						<p class="text-xs text-slate-500">Generate tagihan otomatis per kelas atau angkatan</p>
+						<p class="text-xs text-slate-500">Generate tagihan otomatis per kelas atau semua siswa</p>
 					</div>
 				</div>
 
@@ -87,7 +121,7 @@
 						id="mass-bill-type"
 						type="text"
 						bind:value={billType}
-						placeholder="Contoh: SPP Mei 2026"
+						placeholder="Contoh: SPP atau Praktikum"
 						class="mt-1 block w-full rounded-xl border-slate-200 text-sm focus:border-[#1456d6] focus:ring-[#1456d6]"
 					/>
 				</div>
@@ -102,10 +136,11 @@
 							bind:value={targetClass}
 							class="mt-1 block w-full rounded-xl border-slate-200 text-sm focus:border-[#1456d6] focus:ring-[#1456d6]"
 						>
-							<option>Semua Kelas (X, XI, XII)</option>
-							<option>Kelas X (Semua Jurusan)</option>
-							<option>Kelas XI (Semua Jurusan)</option>
-							<option>Kelas XII (Semua Jurusan)</option>
+							<option value="__all__">Semua Kelas</option>
+							{#each availableClasses as cls (cls)}
+								<option value={cls}>{cls}</option>
+							{/each}
+							<option value="__custom__">Kelas Spesifik…</option>
 						</select>
 					</div>
 
@@ -118,12 +153,27 @@
 							bind:value={period}
 							class="mt-1 block w-full rounded-xl border-slate-200 text-sm focus:border-[#1456d6] focus:ring-[#1456d6]"
 						>
-							<option>Mei 2026</option>
-							<option>April 2026</option>
-							<option>Maret 2026</option>
+							{#each periodOptions as opt (opt.value)}
+								<option value={opt.value}>{opt.label}</option>
+							{/each}
 						</select>
 					</div>
 				</div>
+
+				{#if targetClass === '__custom__'}
+					<div>
+						<label for="mass-bill-custom-class" class="block text-xs font-semibold text-slate-700">
+							Nama Kelas Target (sesuai data siswa)
+						</label>
+						<input
+							id="mass-bill-custom-class"
+							type="text"
+							bind:value={customClass}
+							placeholder="Contoh: XII RPL 1"
+							class="mt-1 block w-full rounded-xl border-slate-200 text-sm focus:border-[#1456d6] focus:ring-[#1456d6]"
+						/>
+					</div>
+				{/if}
 
 				<div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
 					<div>
@@ -133,8 +183,8 @@
 						<input
 							id="mass-bill-amount"
 							type="number"
-							min="1000"
-							step="1000"
+							min="1"
+							step="1"
 							bind:value={amount}
 							class="mt-1 block w-full rounded-xl border-slate-200 text-sm tabular-nums focus:border-[#1456d6] focus:ring-[#1456d6]"
 						/>
@@ -154,11 +204,11 @@
 				</div>
 
 				{#if errorMsg}
-					<p class="text-xs font-medium text-rose-600">{errorMsg}</p>
+					<p class="rounded-xl bg-rose-50 px-3 py-2 text-xs font-medium text-rose-700">{errorMsg}</p>
 				{:else}
 					<p class="rounded-xl bg-slate-50 px-3 py-2 text-[11.5px] text-slate-600">
 						Tagihan sebesar <strong class="text-slate-900">{formatCurrency(amount || 0)}</strong>
-						akan dibuat untuk <strong>{targetClass}</strong>.
+						akan dibuat untuk <strong>{resolvedTargetClass ?? 'Semua Kelas'}</strong> ({period}).
 					</p>
 				{/if}
 
@@ -172,9 +222,10 @@
 					</button>
 					<button
 						type="submit"
-						class="rounded-xl bg-[#1456d6] px-4 py-2 text-xs font-semibold text-white shadow-xs transition-colors hover:bg-[#0f46b3]"
+						disabled={isSubmitting}
+						class="rounded-xl bg-[#1456d6] px-4 py-2 text-xs font-semibold text-white shadow-xs transition-colors hover:bg-[#0f46b3] disabled:opacity-50"
 					>
-						Terbitkan Tagihan
+						{isSubmitting ? 'Menerbitkan…' : 'Terbitkan Tagihan'}
 					</button>
 				</div>
 			</form>

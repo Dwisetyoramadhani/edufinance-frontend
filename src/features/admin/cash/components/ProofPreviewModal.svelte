@@ -1,14 +1,23 @@
 <script lang="ts">
-	import { X, FileCheck2, Download } from 'lucide-svelte';
+	import { X, FileCheck2, ExternalLink } from 'lucide-svelte';
 	import { formatSignedCurrency } from '$shared/utils/format-currency';
-	import type { CashTransaction } from '$shared/types/transaction.type';
+	import type { CashProofDetail, CashTransaction } from '$shared/types/transaction.type';
 
 	interface Props {
 		transaction: CashTransaction | null;
+		proofDetail: CashProofDetail | null;
+		isLoading?: boolean;
+		error?: string | null;
 		onClose: () => void;
 	}
 
-	let { transaction, onClose }: Props = $props();
+	let {
+		transaction,
+		proofDetail,
+		isLoading = false,
+		error = null,
+		onClose
+	}: Props = $props();
 </script>
 
 {#if transaction}
@@ -28,7 +37,7 @@
 					</div>
 					<div>
 						<h2 id="proof-modal-title" class="text-base font-bold text-slate-900">
-							Bukti Transaksi {transaction.code}
+							Bukti Transaksi {proofDetail?.code ?? transaction.code}
 						</h2>
 						<p class="text-xs text-slate-500">{transaction.dateLabel} &bull; {transaction.category}</p>
 					</div>
@@ -47,7 +56,9 @@
 			<div class="mt-5 space-y-3 rounded-xl border border-slate-200/80 bg-slate-50/80 p-4 text-xs">
 				<div>
 					<p class="text-slate-500">Uraian</p>
-					<p class="mt-0.5 font-semibold text-slate-900">{transaction.description}</p>
+					<p class="mt-0.5 font-semibold text-slate-900">
+						{proofDetail?.description ?? transaction.description}
+					</p>
 				</div>
 
 				<div class="flex items-center justify-between">
@@ -63,12 +74,28 @@
 
 				<div class="border-t border-slate-200/80 pt-3">
 					<p class="text-slate-500">Lampiran Dokumen</p>
-					<div
-						class="mt-1.5 flex items-center justify-between rounded-lg border border-slate-200 bg-white px-3 py-2"
-					>
-						<span class="truncate font-medium text-slate-700">{transaction.proofFileName}</span>
-						<Download class="h-4 w-4 shrink-0 text-[#1456d6]" />
-					</div>
+					{#if isLoading}
+						<p class="mt-1.5 text-slate-500">Memuat metadata bukti transaksi…</p>
+					{:else if error}
+						<p class="mt-1.5 font-medium text-rose-600">{error}</p>
+					{:else if proofDetail?.proofUrl}
+						<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -->
+						<a
+							href={proofDetail.proofUrl}
+							target="_blank"
+							rel="external noopener noreferrer"
+							class="mt-1.5 flex items-center justify-between rounded-lg border border-blue-200 bg-white px-3 py-2 text-[#1456d6] transition-colors hover:bg-blue-50/60"
+						>
+							<span class="truncate font-medium">{proofDetail.proofUrl}</span>
+							<ExternalLink class="h-4 w-4 shrink-0" />
+						</a>
+					{:else}
+						<div
+							class="mt-1.5 rounded-lg border border-dashed border-slate-200 bg-white px-3 py-2 text-slate-500"
+						>
+							Tidak ada lampiran bukti pada transaksi ini.
+						</div>
+					{/if}
 				</div>
 			</div>
 
