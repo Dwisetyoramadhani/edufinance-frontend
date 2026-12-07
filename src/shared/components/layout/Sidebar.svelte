@@ -9,7 +9,8 @@
 		Receipt,
 		Lock,
 		ShieldCheck,
-		X
+	X,
+	LogOut
 	} from 'lucide-svelte';
 	import { getRoleLabel, type AuthUser } from '$shared/types/role.type';
 	import { getNavItemsForRole, type NavIconName } from '$shared/constants/navigation';
@@ -31,6 +32,7 @@
 
 	let navItems = $derived(getNavItemsForRole(user.role));
 	let homeHref = $derived(getDefaultDashboardRoute(user.role));
+	let profileOpen = $state(false);
 
 	function isActive(href: string): boolean {
 		if (href.includes('#')) return false;
@@ -176,7 +178,13 @@
 		</div>
 
 		<!-- User Profile -->
-		<div class="flex items-center gap-2.5 px-1">
+		<button
+			type="button"
+			aria-expanded={profileOpen}
+			aria-label="Buka profil pengguna"
+			onclick={() => (profileOpen = !profileOpen)}
+			class="flex w-full items-center gap-2.5 rounded-lg px-1 py-1 text-left transition-colors hover:bg-white/[0.06] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-300"
+		>
 			<div
 				class="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#1d63eb] text-xs font-bold text-white shadow-sm"
 			>
@@ -192,6 +200,18 @@
 					{/if}
 				</div>
 			</div>
-		</div>
+		</button>
+
+		{#if profileOpen}
+			<form method="POST" action="/logout" class="mt-2">
+				<button
+					type="submit"
+					class="flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-left text-xs font-semibold text-slate-300 transition-colors hover:bg-rose-500/10 hover:text-rose-300 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-rose-300"
+				>
+					<LogOut class="h-4 w-4" />
+					<span>Keluar</span>
+				</button>
+			</form>
+		{/if}
 	</div>
 </aside>

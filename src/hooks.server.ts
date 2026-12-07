@@ -1,33 +1,6 @@
 import { redirect, type RequestEvent } from '@sveltejs/kit';
 import { getDefaultDashboardRoute } from '$shared/constants/routes';
-import type { AuthUser, UserRole } from '$shared/types/role.type';
-
-const MOCK_USERS: Record<UserRole, AuthUser> = {
-	admin: {
-		id: 1,
-		username: 'siti.rahmawati',
-		fullName: 'Siti Rahmawati, S.E.',
-		initials: 'SR',
-		role: 'admin'
-	},
-	kepala_sekolah: {
-		id: 2,
-		username: 'supriyadi',
-		fullName: 'Drs. H. Supriyadi, M.Pd.',
-		initials: 'HS',
-		role: 'kepala_sekolah'
-	},
-	siswa: {
-		id: 3,
-		username: '241104',
-		fullName: 'Nadia Putri Lestari',
-		initials: 'NP',
-		role: 'siswa',
-		nis: '241104',
-		className: 'XI TKJ 2',
-		major: 'Teknik Komputer & Jaringan'
-	}
-};
+import { readAuthSession } from '$shared/lib/auth-session';
 
 export async function handle({
 	event,
@@ -37,27 +10,51 @@ export async function handle({
 	resolve: (event: RequestEvent) => Promise<Response>;
 }): Promise<Response> {
 	const pathname = event.url.pathname;
-
-	// Dalam mode prototipe (sebelum auth backend Rust), sesuaikan mock user dari prefix route
-	if (!event.locals.user) {
-		if (pathname.startsWith('/siswa')) {
-			event.locals.user = MOCK_USERS.siswa;
-		} else if (pathname.startsWith('/kepala-sekolah')) {
-			event.locals.user = MOCK_USERS.kepala_sekolah;
-		} else {
-			event.locals.user = MOCK_USERS.admin;
-		}
+	event.locals.accessToken = event.cookies.get('edufinance_access_token');
+	const session = event.locals.accessToken
+		? readAuthSession(event.locals.accessToken)
+		: null;
+	if (event.locals.accessToken && !session) {
+		event.cookies.delete('edufinance_access_token', { path: '/' });
+		event.locals.accessToken = undefined;
 	}
+	event.locals.user = session
+		? {
+				id: session.id,
+				username: session.role,
+				fullName: {
+					admin: 'Admin EduFinance',
+					kepala_sekolah: 'Kepala Sekolah',
+					siswa: 'Siswa EduFinance'
+				}[session.role],
+				initials: { admin: 'AD', kepala_sekolah: 'KS', siswa: 'SW' }[session.role],
+				role: session.role
+			}
+		: null;
 
 	const user = event.locals.user;
+	const isLoginPage = pathname === '/login';
+	const isProtectedPage =
+		pathname === '/admin' ||
+		pathname.startsWith('/admin/') ||
+		pathname === '/kepala-sekolah' ||
+		pathname.startsWith('/kepala-sekolah/') ||
+		pathname === '/siswa' ||
+		pathname.startsWith('/siswa/');
+
+	if (isLoginPage && user) redirect(303, getDefaultDashboardRoute(user.role));
+	if ((pathname === '/' || isProtectedPage) && !user) redirect(303, '/login');
+	if (pathname === '/' && user) redirect(303, getDefaultDashboardRoute(user.role));
+
 	if (pathname === '/siswa' || pathname === '/siswa/dashboard') {
 		redirect(307, '/siswa/bills');
 	}
 
 	if (
-		(pathname.startsWith('/admin') && user.role !== 'admin') ||
-		(pathname.startsWith('/kepala-sekolah') && user.role !== 'kepala_sekolah') ||
-		(pathname.startsWith('/siswa') && user.role !== 'siswa')
+		user &&
+		((pathname.startsWith('/admin') && user.role !== 'admin') ||
+			(pathname.startsWith('/kepala-sekolah') && user.role !== 'kepala_sekolah') ||
+			(pathname.startsWith('/siswa') && user.role !== 'siswa'))
 	) {
 		redirect(303, getDefaultDashboardRoute(user.role));
 	}

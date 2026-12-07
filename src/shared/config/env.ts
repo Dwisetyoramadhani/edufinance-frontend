@@ -1,3 +1,5 @@
+const configuredApiUrl = import.meta.env.PUBLIC_API_URL?.trim();
+
 export const ENV = {
-	API_URL: import.meta.env.PUBLIC_API_URL ?? 'http://localhost:8080/api'
+	API_URL: (configuredApiUrl || 'http://localhost:3000').replace(/\/+$/, '')
 } as const;

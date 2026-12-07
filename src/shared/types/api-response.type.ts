@@ -1,20 +1,12 @@
-export interface PaginationMeta {
+/** Bentuk respons paginasi yang dikirim endpoint Rust untuk daftar tagihan/transaksi. */
+export interface PaginatedResponse<T> {
+	items: T[];
+	total: number;
 	page: number;
-	pageSize: number;
-	totalItems: number;
-	totalPages: number;
+	per_page: number;
 }
 
-export interface ApiResponse<T> {
-	success: boolean;
-	message?: string;
-	data: T;
-	meta?: PaginationMeta;
-}
-
+/** Error API Rust menggunakan `{ error: string }`. */
 export interface ApiErrorResponse {
-	success: false;
-	status: number;
-	message: string;
-	errors?: Record<string, string[]>;
+	error: string;
 }

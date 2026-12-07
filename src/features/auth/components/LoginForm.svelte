@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { goto } from '$app/navigation';
+	import { enhance } from '$app/forms';
 	import { IdCard, Lock, Eye, EyeOff, LogIn } from 'lucide-svelte';
 
 	let identifier = $state('');
@@ -11,19 +11,7 @@
 	let formNotice = $state<string | null>(null);
 	let isSubmitting = $state(false);
 
-	function resolveTargetRoute(usernameOrNisn: string): string {
-		const lower = usernameOrNisn.trim().toLowerCase();
-		if (/^\d+$/.test(lower) || lower.includes('siswa')) {
-			return '/siswa/bills';
-		}
-		if (lower.includes('kepsek') || lower.includes('supriyadi') || lower.includes('kepala')) {
-			return '/kepala-sekolah/dashboard';
-		}
-		return '/admin/dashboard';
-	}
-
-	async function handleSubmit(e: SubmitEvent) {
-		e.preventDefault();
+	function validateForm(e: SubmitEvent) {
 		formNotice = null;
 
 		const errors: { identifier?: string; password?: string } = {};
@@ -37,15 +25,7 @@
 		}
 
 		fieldErrors = errors;
-		if (Object.keys(errors).length > 0) return;
-
-		isSubmitting = true;
-		try {
-			const target = resolveTargetRoute(identifier);
-			await goto(target);
-		} finally {
-			isSubmitting = false;
-		}
+		if (Object.keys(errors).length > 0) e.preventDefault();
 	}
 
 	function handleForgotPassword() {
@@ -54,7 +34,23 @@
 	}
 </script>
 
-<form onsubmit={handleSubmit} class="mt-8 space-y-5" novalidate>
+<form
+	method="POST"
+	use:enhance={() => {
+		isSubmitting = true;
+		return async ({ result, update }) => {
+			isSubmitting = false;
+			if (result.type === 'failure') {
+				formNotice = String(result.data?.message ?? 'Login gagal. Silakan coba lagi.');
+				return;
+			}
+			await update();
+		};
+	}}
+	onsubmit={validateForm}
+	class="mt-8 space-y-5"
+	novalidate
+>
 	<!-- Username / NISN -->
 	<div>
 		<label for="login-identifier" class="block text-xs font-bold text-slate-800">
@@ -66,6 +62,7 @@
 			/>
 			<input
 				id="login-identifier"
+				name="identifier"
 				type="text"
 				autocomplete="username"
 				bind:value={identifier}
@@ -90,6 +87,7 @@
 			/>
 			<input
 				id="login-password"
+				name="password"
 				type={showPassword ? 'text' : 'password'}
 				autocomplete="current-password"
 				bind:value={password}
