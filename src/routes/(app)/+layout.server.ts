@@ -6,12 +6,18 @@ import type { LayoutServerLoad } from './$types';
 interface MeResponse {
 	user_id: number;
 	username: string;
+	full_name?: string | null;
+	position?: string | null;
+	nip?: string | null;
 	role: UserRole;
+	is_root_admin?: boolean;
+	is_active?: boolean;
 	student?: {
 		student_id: number;
 		nisn: string;
 		name: string;
 		class_name: string;
+		major?: string;
 	} | null;
 }
 
@@ -36,7 +42,7 @@ export const load: LayoutServerLoad = async ({ locals }) => {
 	if (locals.accessToken) {
 		try {
 			const me = await apiGet<MeResponse>('/api/auth/me', { token: locals.accessToken });
-			const displayName = me.student?.name ?? me.username;
+			const displayName = me.student?.name ?? me.full_name ?? me.username;
 			user = {
 				...user,
 				id: me.user_id,
@@ -44,10 +50,12 @@ export const load: LayoutServerLoad = async ({ locals }) => {
 				fullName: displayName,
 				initials: buildInitials(displayName) || user.initials,
 				role: me.role,
+				isRootAdmin: Boolean(me.is_root_admin),
 				...(me.student
 					? {
 							nis: me.student.nisn,
-							className: me.student.class_name
+							className: me.student.class_name,
+							...(me.student.major ? { major: me.student.major } : {})
 						}
 					: {})
 			};

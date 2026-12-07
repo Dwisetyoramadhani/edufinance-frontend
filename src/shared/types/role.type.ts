@@ -6,6 +6,7 @@ export interface AuthUser {
 	fullName: string;
 	initials: string;
 	role: UserRole;
+	isRootAdmin?: boolean;
 	nis?: string;
 	className?: string;
 	major?: string;

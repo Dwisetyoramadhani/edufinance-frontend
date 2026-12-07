@@ -1,9 +1,12 @@
 <script lang="ts">
-	import { UserTable } from '$features/admin/master-data';
+	import { UsersPage } from '$features/admin/users';
+	import type { PageProps } from './$types';
+
+	let { data }: PageProps = $props();
 </script>
 
 <svelte:head>
 	<title>Kelola Akun Siswa &amp; Staff — EduFinance SMKN 4 Bojonegoro</title>
 </svelte:head>
 
-<UserTable />
+<UsersPage user={data.user} />
